@@ -1,0 +1,42 @@
+{
+  "datasetVersion": "2026.1",
+  "preparedAt": "2026-12-26",
+  "counts": {
+    "states": 28,
+    "unionTerritories": 8,
+    "totalStatesAndUTs": 36,
+    "districts": 734,
+    "citiesGuessPool": 1154,
+    "citiesTargetPool": 364
+  },
+  "sources": [
+    {
+      "name": "Indian District Boundaries (2019 snapshot, derived from DataMeet / Registrar General of India)",
+      "repository": "https://github.com/guneetnarula/indian-district-boundaries",
+      "license": "MIT License",
+      "vintage": "2019 (734 districts; Daman & Diu and Dadra & Nagar Haveli merged as post-Jan 2020 UT)",
+      "sha256": "115c895755d7c0a4bda0636acf4e95526d0121c67f56ffe4668ee85ff3952ed9",
+      "notes": "State boundaries are dissolved directly from the district topology so Statele, Districtle, and Cityle share identical borders. Saitual (Mizoram) and post-2019 district splits are not present in this snapshot."
+    },
+    {
+      "name": "DataMeet India Community Maps",
+      "repository": "https://github.com/datameet/maps",
+      "license": "CC BY 4.0",
+      "vintage": "2019–2021",
+      "notes": "Upstream community spatial reference acknowledged by indian-district-boundaries."
+    },
+    {
+      "name": "GeoNames Cities Gazetteer (cities5000)",
+      "repository": "https://download.geonames.org/export/dump/cities5000.zip",
+      "license": "CC BY 4.0",
+      "vintage": "2026-12-26 export",
+      "sha256": "de75694f7e3e50bb7172cb66edec338d2c5f734bd1b99d19d7c149acf0a7711d",
+      "notes": "Guessable pool includes Indian national/state/UT capitals (PPLC/PPLA), district headquarters with population ≥ 25,000 (PPLA2), and cities with population ≥ 50,000. Target pool includes capitals and cities with population ≥ 150,000 (excluding sub-city PPLX entries). Population figures are used strictly offline during curation and never bundled or shown in gameplay."
+    }
+  ],
+  "bundleSizesBytes": {
+    "india-states.topo.json": 192175,
+    "india-districts.topo.json": 713447,
+    "cities.json": 257038
+  }
+}

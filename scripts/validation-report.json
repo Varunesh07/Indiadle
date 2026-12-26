@@ -1,0 +1,41 @@
+{
+  "generatedAt": "2026-12-26T20:26:31.537Z",
+  "windingFlippedDetected": false,
+  "collapsedSmallDistricts": 0,
+  "counts": {
+    "states": 28,
+    "unionTerritories": 8,
+    "totalStatesAndUTs": 36,
+    "districts": 734,
+    "citiesGuessPool": 1154,
+    "citiesTargetPool": 364
+  },
+  "bundleSizesKB": {
+    "india-states.topo.json": 187.7,
+    "india-districts.topo.json": 696.7,
+    "cities.json": 251
+  },
+  "nearCoastalToleranceMatches": [
+    {
+      "id": "gn-1273708",
+      "name": "Dahanu",
+      "districtId": "in-mh-palghar",
+      "edgeDistanceKm": 0.71
+    }
+  ],
+  "excludedCities": [],
+  "deduplicatedCitiesRemoved": [
+    {
+      "id": "gn-1431383",
+      "name": "Hanjishart",
+      "districtId": "in-jk-kupwara",
+      "reason": "Duplicate city in same district"
+    },
+    {
+      "id": "gn-12465603",
+      "name": "Amaravati",
+      "districtId": "in-ap-guntur",
+      "reason": "Duplicate city in same district"
+    }
+  ]
+}

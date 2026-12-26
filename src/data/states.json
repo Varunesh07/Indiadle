@@ -1,0 +1,389 @@
+[
+  {
+    "id": "in-an",
+    "name": "Andaman and Nicobar Islands",
+    "type": "ut",
+    "aliases": [
+      "Andaman and Nicobar",
+      "Andaman & Nicobar",
+      "Andaman & Nicobar Islands",
+      "A&N Islands",
+      "AN"
+    ],
+    "lat": 12.5821,
+    "lon": 92.867
+  },
+  {
+    "id": "in-ap",
+    "name": "Andhra Pradesh",
+    "type": "state",
+    "aliases": [
+      "AP"
+    ],
+    "lat": 14.8118,
+    "lon": 78.8533
+  },
+  {
+    "id": "in-ar",
+    "name": "Arunachal Pradesh",
+    "type": "state",
+    "aliases": [
+      "AR"
+    ],
+    "lat": 28.4422,
+    "lon": 94.682
+  },
+  {
+    "id": "in-as",
+    "name": "Assam",
+    "type": "state",
+    "aliases": [
+      "AS"
+    ],
+    "lat": 26.2056,
+    "lon": 93.0034
+  },
+  {
+    "id": "in-br",
+    "name": "Bihar",
+    "type": "state",
+    "aliases": [
+      "BR"
+    ],
+    "lat": 25.7112,
+    "lon": 85.5475
+  },
+  {
+    "id": "in-ch",
+    "name": "Chandigarh",
+    "type": "ut",
+    "aliases": [
+      "CH"
+    ],
+    "lat": 30.7272,
+    "lon": 76.7809
+  },
+  {
+    "id": "in-cg",
+    "name": "Chhattisgarh",
+    "type": "state",
+    "aliases": [
+      "Chattisgarh",
+      "CG"
+    ],
+    "lat": 22.118,
+    "lon": 82.5585
+  },
+  {
+    "id": "in-dn",
+    "name": "Dadra and Nagar Haveli and Daman and Diu",
+    "type": "ut",
+    "aliases": [
+      "Dadra and Nagar Haveli",
+      "Daman and Diu",
+      "Dadra & Nagar Haveli and Daman & Diu",
+      "DNH and DD",
+      "DNHDD",
+      "DD",
+      "DN"
+    ],
+    "lat": 20.2729,
+    "lon": 73.0706
+  },
+  {
+    "id": "in-dl",
+    "name": "Delhi",
+    "type": "ut",
+    "aliases": [
+      "NCT of Delhi",
+      "National Capital Territory of Delhi",
+      "New Delhi",
+      "DL"
+    ],
+    "lat": 28.6629,
+    "lon": 77.1202
+  },
+  {
+    "id": "in-ga",
+    "name": "Goa",
+    "type": "state",
+    "aliases": [
+      "GA"
+    ],
+    "lat": 15.3076,
+    "lon": 74.0839
+  },
+  {
+    "id": "in-gj",
+    "name": "Gujarat",
+    "type": "state",
+    "aliases": [
+      "Gujrat",
+      "GJ"
+    ],
+    "lat": 23.3873,
+    "lon": 71.882
+  },
+  {
+    "id": "in-hr",
+    "name": "Haryana",
+    "type": "state",
+    "aliases": [
+      "HR"
+    ],
+    "lat": 29.0415,
+    "lon": 76.2534
+  },
+  {
+    "id": "in-hp",
+    "name": "Himachal Pradesh",
+    "type": "state",
+    "aliases": [
+      "HP"
+    ],
+    "lat": 31.879,
+    "lon": 77.3097
+  },
+  {
+    "id": "in-jk",
+    "name": "Jammu and Kashmir",
+    "type": "ut",
+    "aliases": [
+      "Jammu & Kashmir",
+      "J&K",
+      "JK"
+    ],
+    "lat": 33.7592,
+    "lon": 74.5405
+  },
+  {
+    "id": "in-jh",
+    "name": "Jharkhand",
+    "type": "state",
+    "aliases": [
+      "JH"
+    ],
+    "lat": 23.5267,
+    "lon": 85.0141
+  },
+  {
+    "id": "in-ka",
+    "name": "Karnataka",
+    "type": "state",
+    "aliases": [
+      "Mysore State",
+      "KA"
+    ],
+    "lat": 15.6596,
+    "lon": 75.6634
+  },
+  {
+    "id": "in-kl",
+    "name": "Kerala",
+    "type": "state",
+    "aliases": [
+      "KL"
+    ],
+    "lat": 9.8058,
+    "lon": 76.7438
+  },
+  {
+    "id": "in-la",
+    "name": "Ladakh",
+    "type": "ut",
+    "aliases": [
+      "LA"
+    ],
+    "lat": 34.2283,
+    "lon": 77.6238
+  },
+  {
+    "id": "in-ld",
+    "name": "Lakshadweep",
+    "type": "ut",
+    "aliases": [
+      "Laccadive",
+      "LD"
+    ],
+    "lat": 8.2715,
+    "lon": 73.0403
+  },
+  {
+    "id": "in-mp",
+    "name": "Madhya Pradesh",
+    "type": "state",
+    "aliases": [
+      "MP"
+    ],
+    "lat": 23.1002,
+    "lon": 79.8142
+  },
+  {
+    "id": "in-mh",
+    "name": "Maharashtra",
+    "type": "state",
+    "aliases": [
+      "MH"
+    ],
+    "lat": 19.3692,
+    "lon": 75.294
+  },
+  {
+    "id": "in-mn",
+    "name": "Manipur",
+    "type": "state",
+    "aliases": [
+      "MN"
+    ],
+    "lat": 24.6172,
+    "lon": 93.7802
+  },
+  {
+    "id": "in-ml",
+    "name": "Meghalaya",
+    "type": "state",
+    "aliases": [
+      "ML"
+    ],
+    "lat": 25.5492,
+    "lon": 91.7988
+  },
+  {
+    "id": "in-mz",
+    "name": "Mizoram",
+    "type": "state",
+    "aliases": [
+      "MZ"
+    ],
+    "lat": 23.5678,
+    "lon": 92.8659
+  },
+  {
+    "id": "in-nl",
+    "name": "Nagaland",
+    "type": "state",
+    "aliases": [
+      "NL"
+    ],
+    "lat": 26.1372,
+    "lon": 94.6294
+  },
+  {
+    "id": "in-od",
+    "name": "Odisha",
+    "type": "state",
+    "aliases": [
+      "Orissa",
+      "OD",
+      "OR"
+    ],
+    "lat": 20.7584,
+    "lon": 84.6411
+  },
+  {
+    "id": "in-py",
+    "name": "Puducherry",
+    "type": "ut",
+    "aliases": [
+      "Pondicherry",
+      "PY"
+    ],
+    "lat": 10.9451,
+    "lon": 79.8122
+  },
+  {
+    "id": "in-pb",
+    "name": "Punjab",
+    "type": "state",
+    "aliases": [
+      "PB"
+    ],
+    "lat": 30.7162,
+    "lon": 75.5179
+  },
+  {
+    "id": "in-rj",
+    "name": "Rajasthan",
+    "type": "state",
+    "aliases": [
+      "RJ"
+    ],
+    "lat": 26.9877,
+    "lon": 73.9215
+  },
+  {
+    "id": "in-sk",
+    "name": "Sikkim",
+    "type": "state",
+    "aliases": [
+      "SK"
+    ],
+    "lat": 27.4992,
+    "lon": 88.4348
+  },
+  {
+    "id": "in-tn",
+    "name": "Tamil Nadu",
+    "type": "state",
+    "aliases": [
+      "Tamilnadu",
+      "TN"
+    ],
+    "lat": 10.9222,
+    "lon": 78.2881
+  },
+  {
+    "id": "in-ts",
+    "name": "Telangana",
+    "type": "state",
+    "aliases": [
+      "TS",
+      "TG"
+    ],
+    "lat": 17.8693,
+    "lon": 78.984
+  },
+  {
+    "id": "in-tr",
+    "name": "Tripura",
+    "type": "state",
+    "aliases": [
+      "TR"
+    ],
+    "lat": 23.6963,
+    "lon": 91.5424
+  },
+  {
+    "id": "in-up",
+    "name": "Uttar Pradesh",
+    "type": "state",
+    "aliases": [
+      "UP"
+    ],
+    "lat": 26.874,
+    "lon": 80.5494
+  },
+  {
+    "id": "in-uk",
+    "name": "Uttarakhand",
+    "type": "state",
+    "aliases": [
+      "Uttaranchal",
+      "UK",
+      "UA"
+    ],
+    "lat": 30.0762,
+    "lon": 79.5189
+  },
+  {
+    "id": "in-wb",
+    "name": "West Bengal",
+    "type": "state",
+    "aliases": [
+      "WB",
+      "Bengal"
+    ],
+    "lat": 23.1264,
+    "lon": 87.8093
+  }
+]
