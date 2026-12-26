@@ -903,7 +903,7 @@ function main() {
   );
 
   // Strip internal rawSourceName/sourceYear from runtime districts.json
-  const cleanDistricts = districtsMeta.map(({ rawSourceName, sourceYear, ...rest }) => rest);
+  const cleanDistricts = districtsMeta.map(({ rawSourceName: _r, sourceYear: _y, ...rest }) => rest);
 
   fs.writeFileSync(path.join(OUT_DIR, 'states.json'), JSON.stringify(statesMeta, null, 2));
   fs.writeFileSync(path.join(OUT_DIR, 'districts.json'), JSON.stringify(cleanDistricts));
