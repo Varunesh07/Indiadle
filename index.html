@@ -3,19 +3,75 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- Google Search Console HTML meta-tag verification (update content token here if needed) -->
     <meta name="google-site-verification" content="YJmGS16BUPFbmvWiISIRiE8zUHOm3hScu4sAcOKHAVY" />
+
+    <!-- Updated dynamically per deployment environment by vite.config.js -->
+    <meta name="robots" content="index, follow" />
+
+    <title>Indiadle — Daily Indian Geography Guessing Game</title>
+    <meta
+      name="description"
+      content="Test your Indian geography knowledge with Indiadle, a free daily guessing game featuring interactive maps, states, districts, cities and unlimited practice challenges."
+    />
+    <link rel="canonical" href="https://indiadle.vercel.app/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Indiadle" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:url" content="https://indiadle.vercel.app/" />
+    <meta property="og:title" content="Indiadle — Daily Indian Geography Guessing Game" />
+    <meta
+      property="og:description"
+      content="Test your Indian geography knowledge with Indiadle, a free daily guessing game featuring interactive maps, states, districts, cities and unlimited practice challenges."
+    />
+    <meta property="og:image" content="https://indiadle.vercel.app/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="indiadle. — Guess closer. Discover India. Interactive map showing warm-to-cold proximity colors across India."
+    />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Indiadle — Daily Indian Geography Guessing Game" />
+    <meta
+      name="twitter:description"
+      content="Test your Indian geography knowledge with Indiadle, a free daily guessing game featuring interactive maps, states, districts, cities and unlimited practice challenges."
+    />
+    <meta name="twitter:image" content="https://indiadle.vercel.app/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="indiadle. — Guess closer. Discover India. Interactive map showing warm-to-cold proximity colors across India."
+    />
+
+    <!-- Theme & icons -->
     <meta name="theme-color" content="#1C1612" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <!-- Prevent light-theme flash before React mounts -->
     <script>
       (function () {
         try {
           var raw = localStorage.getItem('indiadle:v1:settings');
           var parsed = raw ? JSON.parse(raw) : null;
-          var pref = parsed && (parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system')
-            ? parsed.theme
-            : 'dark';
-          var resolved = pref === 'system'
-            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-            : pref;
+          var pref =
+            parsed &&
+            (parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system')
+              ? parsed.theme
+              : 'dark';
+          var resolved =
+            pref === 'system'
+              ? window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+              : pref;
           document.documentElement.setAttribute('data-theme', resolved);
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1C1612' : '#FAF8F3');
@@ -24,28 +80,111 @@
         }
       })();
     </script>
-    <meta
-      name="description"
-      content="Indiadle — Guess closer. Discover India. Identify Indian states, districts, and cities on an interactive map using only warm-to-cold proximity feedback."
-    />
-    <meta property="og:title" content="indiadle. — Guess closer. Discover India." />
-    <meta
-      property="og:description"
-      content="An earthy, minimalist geography guessing game focused on India. Play Statele, Districtle, and Cityle daily or unlimited."
-    />
-    <meta property="og:type" content="website" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
+
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <title>indiadle. — Guess closer. Discover India.</title>
+
+    <!-- Structured data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://indiadle.vercel.app/#website",
+            "name": "Indiadle",
+            "alternateName": "indiadle.",
+            "url": "https://indiadle.vercel.app/",
+            "description": "Test your Indian geography knowledge with Indiadle, a free daily guessing game featuring interactive maps, states, districts, cities and unlimited practice challenges.",
+            "inLanguage": "en-IN"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://indiadle.vercel.app/#webapp",
+            "name": "Indiadle",
+            "url": "https://indiadle.vercel.app/",
+            "applicationCategory": "GameApplication",
+            "genre": "Geography Game",
+            "operatingSystem": "Any (Web Browser)",
+            "browserRequirements": "Requires JavaScript",
+            "isAccessibleForFree": true,
+            "inLanguage": "en-IN",
+            "image": "https://indiadle.vercel.app/og-image.png",
+            "description": "Test your Indian geography knowledge with Indiadle, a free daily guessing game featuring interactive maps, states, districts, cities and unlimited practice challenges.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main
+        style="
+          max-width: 720px;
+          margin: 0 auto;
+          padding: 40px 20px;
+          font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          color: #f3eade;
+          background: #1c1612;
+          line-height: 1.6;
+        "
+      >
+        <h1 style="font-family: Fraunces, Georgia, serif; font-size: 2rem; margin: 0 0 8px">
+          Indiadle — Daily Indian Geography Guessing Game
+        </h1>
+        <p style="color: #d0b699; margin: 0 0 20px">
+          Guess closer. Discover India. Test your Indian geography knowledge using only
+          warm-to-cold proximity colours on an interactive map of India — with no distance numbers
+          or directional arrows.
+        </p>
+        <h2 style="font-size: 1.1rem; margin: 20px 0 8px">Four Geography Game Modes</h2>
+        <ul style="padding-left: 20px; color: #d0b699; margin: 0 0 20px">
+          <li>
+            <strong>Statele:</strong> Identify the hidden Indian state or union territory (28
+            states and 8 UTs) in up to 7 guesses.
+          </li>
+          <li>
+            <strong>Districtle:</strong> Find the hidden district inside the daily state or any
+            chosen state in Unlimited Practice.
+          </li>
+          <li>
+            <strong>Cityle:</strong> Locate the hidden city using district-level proximity
+            highlights.
+          </li>
+          <li>
+            <strong>Tamilnadle:</strong> An independent daily and practice challenge across all 38
+            districts of Tamil Nadu in up to 5 guesses.
+          </li>
+        </ul>
+        <p style="color: #a68f78; font-size: 0.9rem; margin: 0">
+          Daily puzzles reset every midnight IST (Indian Standard Time). Play free in your browser
+          on desktop, tablet, and mobile.
+        </p>
+      </main>
+    </div>
+    <noscript>
+      <p
+        style="
+          max-width: 720px;
+          margin: 0 auto;
+          padding: 0 20px 32px;
+          font-family: Inter, sans-serif;
+          color: #d0b699;
+        "
+      >
+        JavaScript is required to play the interactive Indiadle map game.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
