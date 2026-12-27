@@ -138,7 +138,8 @@ export function useGameSession(initialMode = GAME_MODES.STATELE, initialPlayType
   );
 
   const submitGuess = useCallback(
-    (guessItem) => {
+    (guessItem, options = {}) => {
+      const { autoOpenResult = true } = options;
       if (!guessItem || game.status !== 'playing') return { ok: false, reason: 'not_playing' };
 
       const alreadyGuessed = game.guesses.some((g) => g.id === guessItem.id);
@@ -184,43 +185,49 @@ export function useGameSession(initialMode = GAME_MODES.STATELE, initialPlayType
           dateKey: game.dateKey,
         });
         setStats(nextStats);
-        setShowResultModal(true);
-        setFeedbackMessage(null);
-      } else if (
-        mode === GAME_MODES.CITYLE &&
-        guessItem.districtId === targetItem.districtId
-      ) {
-        // Subtle nudge-free note only that it's not the target city — wait:
-        // do NOT reveal that the guessed city is in the target district!
-        // Only show generic warm/cold feedback.
+        if (autoOpenResult) setShowResultModal(true);
         setFeedbackMessage(null);
       } else {
         setFeedbackMessage(null);
       }
 
-      return { ok: true, entry, solved: isSolved };
+      return {
+        ok: true,
+        entry,
+        solved: isSolved,
+        focusRegionId: regionId,
+      };
     },
     [game, mode, playType, stats]
   );
 
-  const giveUp = useCallback(() => {
-    if (game.status !== 'playing') return;
-    const nextGame = {
-      ...game,
-      status: 'abandoned',
-      completedAt: Date.now(),
-    };
-    setGame(nextGame);
-    const nextStats = recordGameOutcome(stats, {
-      mode,
-      playType,
-      outcome: 'abandoned',
-      attempts: game.guesses.length,
-      dateKey: game.dateKey,
-    });
-    setStats(nextStats);
-    setShowResultModal(true);
-  }, [game, mode, playType, stats]);
+  const giveUp = useCallback(
+    (options = {}) => {
+      const { autoOpenResult = true } = options;
+      if (game.status !== 'playing') return { ok: false };
+      const target = getItemById(mode, game.targetId);
+      const nextGame = {
+        ...game,
+        status: 'abandoned',
+        completedAt: Date.now(),
+      };
+      setGame(nextGame);
+      const nextStats = recordGameOutcome(stats, {
+        mode,
+        playType,
+        outcome: 'abandoned',
+        attempts: game.guesses.length,
+        dateKey: game.dateKey,
+      });
+      setStats(nextStats);
+      if (autoOpenResult) setShowResultModal(true);
+      return {
+        ok: true,
+        focusRegionId: target ? getRegionIdForGuess(mode, target) : null,
+      };
+    },
+    [game, mode, playType, stats]
+  );
 
   const startNewPractice = useCallback(() => {
     if (playType !== PLAY_TYPES.PRACTICE) return;

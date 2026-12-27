@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Moon, Sun, Trash2, BookOpen } from 'lucide-react';
+import { Monitor, Moon, Sun, Trash2, BookOpen } from 'lucide-react';
 import { ModalShell } from './ModalShell.jsx';
 
 export function SettingsModal({
@@ -14,34 +14,44 @@ export function SettingsModal({
   return (
     <ModalShell title="Settings" onClose={onClose} maxWidth="max-w-sm">
       <div className="flex flex-col divide-y divide-[var(--border)]">
-        {/* Theme toggle */}
-        <div className="flex items-center justify-between gap-4 py-3.5 first:pt-0">
+        {/* Theme selector */}
+        <div className="flex flex-col gap-2.5 py-3.5 first:pt-0">
           <div>
             <div className="text-sm font-medium text-[var(--text-primary)]">Appearance</div>
             <div className="text-xs text-[var(--text-secondary)]">
-              Warm parchment or dark umber theme
+              Dark umber, warm parchment, or match your system
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() =>
-              onUpdateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })
-            }
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
-            aria-label={`Switch to ${settings.theme === 'dark' ? 'light' : 'dark'} theme`}
+          <div
+            className="grid grid-cols-3 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-0.5"
+            role="group"
+            aria-label="Theme preference"
           >
-            {settings.theme === 'dark' ? (
-              <>
-                <Sun className="h-3.5 w-3.5" strokeWidth={1.9} />
-                Light
-              </>
-            ) : (
-              <>
-                <Moon className="h-3.5 w-3.5" strokeWidth={1.9} />
-                Dark
-              </>
-            )}
-          </button>
+            {[
+              { id: 'dark', label: 'Dark', icon: Moon },
+              { id: 'light', label: 'Light', icon: Sun },
+              { id: 'system', label: 'System', icon: Monitor },
+            ].map((option) => {
+              const active = settings.theme === option.id;
+              const ThemeIcon = option.icon;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onUpdateSettings({ theme: option.id })}
+                  className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition-colors ${
+                    active
+                      ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <ThemeIcon className="h-3.5 w-3.5" strokeWidth={1.9} />
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Confirm give-up preference */}

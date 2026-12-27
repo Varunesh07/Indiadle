@@ -6,12 +6,17 @@ import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { GAME_MODES, PROXIMITY_BY_ID, UNGUESSED_COLOR } from '../lib/constants.js';
 import { loadDistrictsGeometry, loadStatesGeometry } from '../lib/mapData.js';
 
-const MAP_WIDTH = 800;
-const MAP_HEIGHT = 860;
+import {
+  FOCUS_ANIMATION_MS,
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  computeFocusTransform,
+  prefersReducedMotion,
+} from '../lib/mapFocus.js';
 
 /**
  * Reusable interactive India map built with D3-geo + TopoJSON + d3-zoom.
- * Memoized so typing in the search bar or ticking the IST countdown never re-renders polygons.
+ * Memoized so typing in the search bar or ticking timers never re-renders polygons.
  * Never reveals names or metadata for unguessed regions.
  */
 export const IndiaMap = memo(function IndiaMap({
@@ -19,8 +24,10 @@ export const IndiaMap = memo(function IndiaMap({
   theme,
   regionColors,
   guessedRegionTooltips,
+  revealedRegionId = null,
   focusRequest,
   onClearFocus,
+  onFocusComplete,
 }) {
   const isDistrictLevel = mode !== GAME_MODES.STATELE;
   const [bundle, setBundle] = useState(null);
@@ -32,6 +39,9 @@ export const IndiaMap = memo(function IndiaMap({
 
   const svgRef = useRef(null);
   const zoomBehaviorRef = useRef(null);
+  const lastHandledTokenRef = useRef(null);
+  const onFocusCompleteRef = useRef(onFocusComplete);
+  onFocusCompleteRef.current = onFocusComplete;
 
   // Load appropriate TopoJSON geometry bundle lazily and cache it
   useEffect(() => {
@@ -95,8 +105,8 @@ export const IndiaMap = memo(function IndiaMap({
     const behavior = zoom()
       .scaleExtent([1, 18])
       .translateExtent([
-        [-140, -140],
-        [MAP_WIDTH + 140, MAP_HEIGHT + 140],
+        [-180, -180],
+        [MAP_WIDTH + 180, MAP_HEIGHT + 180],
       ])
       .on('zoom', (event) => {
         setTransform({
@@ -114,6 +124,7 @@ export const IndiaMap = memo(function IndiaMap({
     sel.on('dblclick.zoom', null);
 
     return () => {
+      sel.interrupt();
       sel.on('.zoom', null);
     };
   }, [projected]);
@@ -123,60 +134,88 @@ export const IndiaMap = memo(function IndiaMap({
     const svgEl = svgRef.current;
     const behavior = zoomBehaviorRef.current;
     if (svgEl && behavior) {
-      select(svgEl).call(behavior.transform, zoomIdentity);
+      select(svgEl).interrupt().call(behavior.transform, zoomIdentity);
     }
     setHoveredId(null);
     setPulsingId(null);
   }, [isDistrictLevel]);
 
-  // Smoothly pan/zoom to inspect a previously guessed region when requested from Guess History
+  // Smoothly pan/zoom from current viewport transform toward the requested region
   useEffect(() => {
     if (!focusRequest?.regionId || !projected || !svgRef.current || !zoomBehaviorRef.current) {
       return undefined;
     }
+    if (lastHandledTokenRef.current === focusRequest.token) {
+      return undefined;
+    }
+
     const bounds = projected.boundsById.get(focusRequest.regionId);
-    if (!bounds) return undefined;
+    const computed = computeFocusTransform(bounds, mode);
+    if (!computed) {
+      lastHandledTokenRef.current = focusRequest.token;
+      if (focusRequest.notifyOnComplete && onFocusCompleteRef.current) {
+        onFocusCompleteRef.current(focusRequest.token);
+      }
+      return undefined;
+    }
 
-    const [[x0, y0], [x1, y1]] = bounds;
-    const dx = Math.max(8, x1 - x0);
-    const dy = Math.max(8, y1 - y0);
-    const cx = (x0 + x1) / 2;
-    const cy = (y0 + y1) / 2;
+    lastHandledTokenRef.current = focusRequest.token;
+    const svgEl = svgRef.current;
+    const behavior = zoomBehaviorRef.current;
+    const nextTransform = zoomIdentity.translate(computed.x, computed.y).scale(computed.k);
+    const reduced = prefersReducedMotion();
+    const duration = reduced ? 0 : FOCUS_ANIMATION_MS;
 
-    const targetScale = Math.max(
-      1.6,
-      Math.min(10, 0.48 / Math.max(dx / MAP_WIDTH, dy / MAP_HEIGHT))
-    );
-    const nextTransform = zoomIdentity
-      .translate(MAP_WIDTH / 2 - targetScale * cx, MAP_HEIGHT / 2 - targetScale * cy)
-      .scale(targetScale);
+    let completed = false;
+    const notifyDone = () => {
+      if (completed) return;
+      completed = true;
+      if (focusRequest.notifyOnComplete && onFocusCompleteRef.current) {
+        onFocusCompleteRef.current(focusRequest.token);
+      }
+    };
 
-    select(svgRef.current)
-      .transition()
-      .duration(480)
-      .call(zoomBehaviorRef.current.transform, nextTransform);
+    const sel = select(svgEl).interrupt();
+    if (duration === 0) {
+      sel.call(behavior.transform, nextTransform);
+      notifyDone();
+    } else {
+      sel
+        .transition('indiadle-focus')
+        .duration(duration)
+        .on('end', notifyDone)
+        .on('interrupt', notifyDone)
+        .call(behavior.transform, nextTransform);
+    }
 
     setPulsingId(focusRequest.regionId);
     const timer = window.setTimeout(() => {
       setPulsingId(null);
       if (onClearFocus) onClearFocus();
-    }, 2400);
+    }, reduced ? 900 : 2200);
 
     return () => window.clearTimeout(timer);
-  }, [focusRequest, projected, onClearFocus]);
+  }, [focusRequest, projected, mode, onClearFocus]);
 
   const handleZoomBy = useCallback((factor) => {
     const svgEl = svgRef.current;
     const behavior = zoomBehaviorRef.current;
     if (!svgEl || !behavior) return;
-    select(svgEl).transition().duration(220).call(behavior.scaleBy, factor);
+    const duration = prefersReducedMotion() ? 0 : 220;
+    const sel = select(svgEl).interrupt();
+    if (duration === 0) {
+      sel.call(behavior.scaleBy, factor);
+    } else {
+      sel.transition().duration(duration).call(behavior.scaleBy, factor);
+    }
   }, []);
 
   const handleResetView = useCallback(() => {
     const svgEl = svgRef.current;
     const behavior = zoomBehaviorRef.current;
     if (!svgEl || !behavior) return;
-    select(svgEl).transition().duration(280).call(behavior.transform, zoomIdentity);
+    // Immediately return to the complete India map
+    select(svgEl).interrupt().call(behavior.transform, zoomIdentity);
   }, []);
 
   const unguessedFill = theme === 'dark' ? UNGUESSED_COLOR.dark : UNGUESSED_COLOR.light;
@@ -220,6 +259,9 @@ export const IndiaMap = memo(function IndiaMap({
               : 'Interactive map of India with state and union territory boundaries'
           }
           data-testid="india-map-svg"
+          data-zoom-k={transform.k.toFixed(2)}
+          data-zoom-x={Math.round(transform.x)}
+          data-zoom-y={Math.round(transform.y)}
         >
           <g transform={`translate(${transform.x},${transform.y}) scale(${transform.k})`}>
             {/* Primary playable polygons */}
@@ -232,6 +274,7 @@ export const IndiaMap = memo(function IndiaMap({
                     ? proxMeta.darkColor
                     : proxMeta.lightColor
                   : unguessedFill;
+                const isRevealed = revealedRegionId === p.id;
                 const isPulsing = pulsingId === p.id;
                 const isHoveredGuessed = hoveredId === p.id && Boolean(guessedRegionTooltips?.[p.id]);
 
@@ -241,14 +284,23 @@ export const IndiaMap = memo(function IndiaMap({
                     d={p.d}
                     fill={fill}
                     stroke={
-                      isPulsing || isHoveredGuessed
-                        ? 'var(--text-primary)'
-                        : 'var(--map-stroke-subtle)'
+                      isRevealed
+                        ? 'var(--danger)'
+                        : isPulsing || isHoveredGuessed
+                          ? 'var(--text-primary)'
+                          : 'var(--map-stroke-subtle)'
                     }
-                    strokeWidth={isPulsing || isHoveredGuessed ? activeStrokeWidth : subtleStrokeWidth}
+                    strokeWidth={
+                      isRevealed
+                        ? 2.2 * strokeScale
+                        : isPulsing || isHoveredGuessed
+                          ? activeStrokeWidth
+                          : subtleStrokeWidth
+                    }
+                    strokeDasharray={isRevealed ? `${5 * strokeScale} ${3 * strokeScale}` : undefined}
                     strokeLinejoin="round"
                     className={`map-polygon ${isPulsing ? 'map-polygon-focus' : ''}`}
-                    data-region-state={proxId ? proxId : 'unguessed'}
+                    data-region-state={isRevealed ? 'revealed' : proxId ? proxId : 'unguessed'}
                     onPointerEnter={() => {
                       if (guessedRegionTooltips?.[p.id]) {
                         setHoveredId(p.id);

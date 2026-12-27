@@ -149,11 +149,18 @@ export function savePracticeState(mode, state) {
 }
 
 export const DEFAULT_SETTINGS = {
-  theme: 'light',
+  theme: 'dark',
   confirmGiveUp: true,
   lastMode: GAME_MODES.STATELE,
   lastPlayType: PLAY_TYPES.DAILY,
 };
+
+export function resolveTheme(themePref, systemPrefersDark = true) {
+  if (themePref === 'light') return 'light';
+  if (themePref === 'dark') return 'dark';
+  if (themePref === 'system') return systemPrefersDark ? 'dark' : 'light';
+  return 'dark';
+}
 
 export function loadSettings() {
   const saved = safeGet('settings', {});

@@ -15,8 +15,8 @@ export default defineConfig({
         short_name: 'indiadle.',
         description:
           'A minimalist Indian geography guessing game. Identify hidden states, districts, and cities using only warm-to-cold proximity feedback.',
-        theme_color: '#FAF8F3',
-        background_color: '#FAF8F3',
+        theme_color: '#1C1612',
+        background_color: '#1C1612',
         display: 'standalone',
         start_url: '/',
         icons: [

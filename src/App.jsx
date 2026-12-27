@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Header } from './components/Header.jsx';
 import { ModeControls } from './components/ModeControls.jsx';
 import { IndiaMap } from './components/IndiaMap.jsx';
@@ -13,28 +13,49 @@ import { GiveUpDialog } from './components/GiveUpDialog.jsx';
 import { AttributionView } from './components/AttributionView.jsx';
 import { useGameSession } from './hooks/useGameSession.js';
 import { GUESS_POOLS } from './lib/mapData.js';
-import { loadSettings, saveSettings } from './lib/storage.js';
+import { loadSettings, resolveTheme, saveSettings } from './lib/storage.js';
 import { MODE_META } from './lib/constants.js';
+
+function getSystemPrefersDark() {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return true;
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
 
 export function App() {
   const [settings, setSettings] = useState(() => loadSettings());
+  const [systemPrefersDark, setSystemPrefersDark] = useState(() => getSystemPrefersDark());
   const [view, setView] = useState(() =>
     window.location.hash === '#attribution' ? 'attribution' : 'game'
   );
   const [activeModal, setActiveModal] = useState(null); // 'stats' | 'help' | 'settings' | 'giveup' | null
   const [focusRequest, setFocusRequest] = useState(null);
+  const focusTokenRef = useRef(0);
+  const pendingResultTokenRef = useRef(null);
 
   const session = useGameSession(settings.lastMode, settings.lastPlayType);
+  const resolvedTheme = resolveTheme(settings.theme, systemPrefersDark);
 
-  // Sync theme attribute to root html element and theme-color meta tag
+  // Listen for OS color-scheme changes when user picks System theme
   useEffect(() => {
-    const theme = settings.theme === 'dark' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', theme);
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e) => setSystemPrefersDark(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  // Sync resolved theme attribute to root html element and theme-color meta tag
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#1C1612' : '#FAF8F3');
+      meta.setAttribute('content', resolvedTheme === 'dark' ? '#1C1612' : '#FAF8F3');
     }
-  }, [settings.theme]);
+  }, [resolvedTheme]);
 
   // Listen for hash navigation so #attribution behaves like a clean dedicated view
   useEffect(() => {
@@ -44,6 +65,24 @@ export function App() {
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  const triggerFocus = useCallback((regionId, notifyOnComplete = false) => {
+    if (!regionId) return null;
+    focusTokenRef.current += 1;
+    const token = focusTokenRef.current;
+    setFocusRequest({ regionId, token, notifyOnComplete });
+    return token;
+  }, []);
+
+  const handleFocusComplete = useCallback(
+    (token) => {
+      if (pendingResultTokenRef.current === token) {
+        pendingResultTokenRef.current = null;
+        session.setShowResultModal(true);
+      }
+    },
+    [session]
+  );
 
   const updateSettings = useCallback((patch) => {
     setSettings((prev) => {
@@ -55,6 +94,7 @@ export function App() {
 
   const handleSelectMode = useCallback(
     (nextMode) => {
+      pendingResultTokenRef.current = null;
       updateSettings({ lastMode: nextMode });
       session.switchSession(nextMode, session.playType);
       setFocusRequest(null);
@@ -64,6 +104,7 @@ export function App() {
 
   const handleSelectPlayType = useCallback(
     (nextPlayType) => {
+      pendingResultTokenRef.current = null;
       updateSettings({ lastPlayType: nextPlayType });
       session.switchSession(session.mode, nextPlayType);
       setFocusRequest(null);
@@ -71,22 +112,50 @@ export function App() {
     [session, updateSettings]
   );
 
+  const handleSubmitGuess = useCallback(
+    (guessItem) => {
+      const res = session.submitGuess(guessItem, { autoOpenResult: false });
+      if (res?.ok && res.focusRegionId) {
+        const shouldDeferModal = Boolean(res.solved || res.lost);
+        const token = triggerFocus(res.focusRegionId, shouldDeferModal);
+        if (shouldDeferModal && token !== null) {
+          pendingResultTokenRef.current = token;
+        }
+      }
+      return res;
+    },
+    [session, triggerFocus]
+  );
+
+  const executeGiveUp = useCallback(() => {
+    const res = session.giveUp({ autoOpenResult: false });
+    if (res?.ok && res.focusRegionId) {
+      const token = triggerFocus(res.focusRegionId, true);
+      pendingResultTokenRef.current = token;
+    } else if (res?.ok) {
+      session.setShowResultModal(true);
+    }
+  }, [session, triggerFocus]);
+
   const handleRequestGiveUp = useCallback(() => {
     if (settings.confirmGiveUp) {
       setActiveModal('giveup');
     } else {
-      session.giveUp();
+      executeGiveUp();
     }
-  }, [settings.confirmGiveUp, session]);
+  }, [settings.confirmGiveUp, executeGiveUp]);
 
   const handleConfirmGiveUp = useCallback(() => {
     setActiveModal(null);
-    session.giveUp();
-  }, [session]);
+    executeGiveUp();
+  }, [executeGiveUp]);
 
-  const handleInspectGuess = useCallback((regionId) => {
-    setFocusRequest({ regionId, token: Date.now() });
-  }, []);
+  const handleInspectGuess = useCallback(
+    (regionId) => {
+      triggerFocus(regionId, false);
+    },
+    [triggerFocus]
+  );
 
   const handleClearFocus = useCallback(() => {
     setFocusRequest(null);
@@ -107,6 +176,7 @@ export function App() {
 
   const handleSwitchModeFromResult = useCallback(
     (nextMode) => {
+      pendingResultTokenRef.current = null;
       updateSettings({ lastMode: nextMode });
       session.switchSession(nextMode, session.playType);
       setFocusRequest(null);
@@ -152,13 +222,14 @@ export function App() {
             <div className="flex flex-col gap-2.5">
               <IndiaMap
                 mode={session.mode}
-                theme={settings.theme}
+                theme={resolvedTheme}
                 regionColors={session.regionColors}
                 guessedRegionTooltips={session.guessedRegionTooltips}
                 focusRequest={focusRequest}
                 onClearFocus={handleClearFocus}
+                onFocusComplete={handleFocusComplete}
               />
-              <ProximityLegend theme={settings.theme} />
+              <ProximityLegend theme={resolvedTheme} />
             </div>
 
             <aside className="flex flex-col gap-3">
@@ -201,13 +272,13 @@ export function App() {
                 guessedIds={session.guessedIds}
                 disabled={session.game.status !== 'playing'}
                 feedbackMessage={session.feedbackMessage}
-                onSubmitGuess={session.submitGuess}
+                onSubmitGuess={handleSubmitGuess}
               />
 
               <GuessHistory
                 mode={session.mode}
                 guesses={session.game.guesses}
-                theme={settings.theme}
+                theme={resolvedTheme}
                 onInspectGuess={handleInspectGuess}
               />
             </aside>
@@ -239,7 +310,7 @@ export function App() {
           game={session.game}
           targetItem={session.targetItem}
           stats={session.stats}
-          theme={settings.theme}
+          theme={resolvedTheme}
           onClose={() => session.setShowResultModal(false)}
           onPlayAgain={session.startNewPractice}
           onSwitchMode={handleSwitchModeFromResult}
@@ -256,7 +327,7 @@ export function App() {
       )}
 
       {activeModal === 'help' && (
-        <HelpModal theme={settings.theme} onClose={() => setActiveModal(null)} />
+        <HelpModal theme={resolvedTheme} onClose={() => setActiveModal(null)} />
       )}
 
       {activeModal === 'settings' && (

@@ -3,7 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#FAF8F3" />
+    <meta name="theme-color" content="#1C1612" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('indiadle:v1:settings');
+          var parsed = raw ? JSON.parse(raw) : null;
+          var pref = parsed && (parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system')
+            ? parsed.theme
+            : 'dark';
+          var resolved = pref === 'system'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : pref;
+          document.documentElement.setAttribute('data-theme', resolved);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1C1612' : '#FAF8F3');
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
     <meta
       name="description"
       content="Indiadle — Guess closer. Discover India. Identify Indian states, districts, and cities on an interactive map using only warm-to-cold proximity feedback."
