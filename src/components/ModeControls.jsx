@@ -1,7 +1,8 @@
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Flag, RotateCcw } from 'lucide-react';
 import { MODE_LIST, MODE_META, PLAY_TYPES } from '../lib/constants.js';
 import { formatPuzzleNumber } from '../lib/istTime.js';
+import { formatElapsedTime } from '../lib/timer.js';
 import { useISTCountdown } from '../hooks/useCountdown.js';
 
 const DailyCountdownBadge = memo(function DailyCountdownBadge({ onDayRollover }) {
@@ -16,11 +17,57 @@ const DailyCountdownBadge = memo(function DailyCountdownBadge({ onDayRollover })
   );
 });
 
+const GameplayTimer = memo(function GameplayTimer({
+  elapsedMs,
+  timerStarted,
+  timerLastResumedAt,
+  isPlaying,
+}) {
+  const [displayMs, setDisplayMs] = useState(() => {
+    if (isPlaying && timerStarted && timerLastResumedAt) {
+      return elapsedMs + Math.max(0, Date.now() - timerLastResumedAt);
+    }
+    return elapsedMs;
+  });
+
+  useEffect(() => {
+    const sync = () => {
+      if (isPlaying && timerStarted && timerLastResumedAt) {
+        setDisplayMs(elapsedMs + Math.max(0, Date.now() - timerLastResumedAt));
+      } else {
+        setDisplayMs(elapsedMs);
+      }
+    };
+    sync();
+
+    if (!isPlaying || !timerStarted || !timerLastResumedAt) {
+      return undefined;
+    }
+
+    const id = window.setInterval(sync, 1000);
+    return () => window.clearInterval(id);
+  }, [elapsedMs, timerStarted, timerLastResumedAt, isPlaying]);
+
+  return (
+    <span
+      className="tabular-nums text-[var(--text-secondary)]"
+      data-testid="gameplay-timer"
+      aria-label={`Elapsed time ${formatElapsedTime(displayMs)}`}
+    >
+      Time: {formatElapsedTime(displayMs)}
+    </span>
+  );
+});
+
 export function ModeControls({
   mode,
   playType,
   puzzleNumber,
   attempts,
+  maxGuesses = null,
+  elapsedMs = 0,
+  timerStarted = false,
+  timerLastResumedAt = null,
   status,
   onSelectMode,
   onSelectPlayType,
@@ -29,6 +76,8 @@ export function ModeControls({
   onNewPractice,
   onOpenResults,
 }) {
+  const attemptsLabel = maxGuesses ? `${attempts}/${maxGuesses}` : `${attempts}`;
+
   return (
     <section
       className="flex flex-col gap-2.5 border-b border-[var(--border)] pb-3 sm:gap-3"
@@ -94,7 +143,7 @@ export function ModeControls({
 
       {/* Compact status strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className="font-semibold text-[var(--text-primary)] tabular-nums">
             {playType === PLAY_TYPES.DAILY
               ? `Daily ${formatPuzzleNumber(puzzleNumber || 1)}`
@@ -103,9 +152,21 @@ export function ModeControls({
           <span className="text-[var(--border-strong)]" aria-hidden="true">
             ·
           </span>
-          <span className="tabular-nums text-[var(--text-secondary)]">
-            {attempts} {attempts === 1 ? 'guess' : 'guesses'}
+          <span
+            className="tabular-nums text-[var(--text-secondary)]"
+            data-testid="attempt-counter"
+          >
+            Guesses: {attemptsLabel}
           </span>
+          <span className="text-[var(--border-strong)]" aria-hidden="true">
+            |
+          </span>
+          <GameplayTimer
+            elapsedMs={elapsedMs}
+            timerStarted={timerStarted}
+            timerLastResumedAt={timerLastResumedAt}
+            isPlaying={status === 'playing'}
+          />
           {playType === PLAY_TYPES.DAILY && (
             <>
               <span className="hidden text-[var(--border-strong)] sm:inline" aria-hidden="true">

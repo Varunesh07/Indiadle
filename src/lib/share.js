@@ -1,21 +1,33 @@
-import { MODE_META, PLAY_TYPES, PROXIMITY_BY_ID } from './constants.js';
+import { MAX_GUESSES_BY_MODE, MODE_META, PLAY_TYPES, PROXIMITY_BY_ID } from './constants.js';
 import { formatPuzzleNumber } from './istTime.js';
+import { formatElapsedTime } from './timer.js';
 
 /**
  * Generate a spoiler-free Wordle-style share string representing the player's
- * sequence of warm-to-cold proximity guesses without revealing the answer.
+ * sequence of warm-to-cold proximity guesses and elapsed time without revealing the answer.
  */
-export function buildShareText({ mode, playType, puzzleNumber, guesses, status }) {
+export function buildShareText({ mode, playType, puzzleNumber, guesses, status, elapsedMs = null }) {
   const modeLabel = MODE_META[mode]?.label || mode;
+  const maxGuesses = MAX_GUESSES_BY_MODE[mode] ?? null;
   const headerTag =
     playType === PLAY_TYPES.DAILY
       ? `${modeLabel} ${formatPuzzleNumber(puzzleNumber)}`
       : `${modeLabel} (Practice)`;
 
-  const outcomeLine =
-    status === 'solved'
-      ? `Solved in ${guesses.length} ${guesses.length === 1 ? 'guess' : 'guesses'}`
-      : `Gave up after ${guesses.length} ${guesses.length === 1 ? 'guess' : 'guesses'}`;
+  const attemptText = maxGuesses ? `${guesses.length}/${maxGuesses}` : `${guesses.length}`;
+  const guessWord = maxGuesses || guesses.length !== 1 ? 'guesses' : 'guess';
+
+  let outcomeLine;
+  if (status === 'solved') {
+    outcomeLine = `Solved in ${attemptText} ${guessWord}`;
+  } else if (status === 'lost') {
+    outcomeLine = maxGuesses ? `X/${maxGuesses} guesses` : `Not solved (${guesses.length} guesses)`;
+  } else {
+    outcomeLine = `Gave up after ${attemptText} ${guessWord}`;
+  }
+
+  const timeLine =
+    Number.isFinite(elapsedMs) && elapsedMs >= 0 ? `\nTime: ${formatElapsedTime(elapsedMs)}` : '';
 
   const emojis = guesses.map((g) => PROXIMITY_BY_ID[g.proximityId]?.emoji || '⬜');
 
@@ -25,7 +37,7 @@ export function buildShareText({ mode, playType, puzzleNumber, guesses, status }
     rows.push(emojis.slice(i, i + 8).join(' '));
   }
 
-  return `indiadle. — ${headerTag}\n${outcomeLine}\n\n${rows.join('\n')}`;
+  return `indiadle. — ${headerTag}\n${outcomeLine}${timeLine}\n\n${rows.join('\n')}`;
 }
 
 /**

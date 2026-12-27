@@ -224,9 +224,13 @@ export const IndiaMap = memo(function IndiaMap({
   const stateOutlineWidth = 1.25 * strokeScale;
   const activeStrokeWidth = 2.0 * strokeScale;
 
-  // Strictly only show tooltip for regions the player has ALREADY guessed (or revealed on give-up)
+  // Strictly only show tooltip for regions the player has ALREADY guessed (or revealed on loss/give-up)
   const activeTooltip = hoveredId ? guessedRegionTooltips?.[hoveredId] : null;
-  const activeTooltipMeta = activeTooltip ? PROXIMITY_BY_ID[activeTooltip.bestProximityId] : null;
+  const isRevealedTooltip = activeTooltip?.bestProximityId === 'revealed';
+  const activeTooltipMeta =
+    activeTooltip && !isRevealedTooltip
+      ? PROXIMITY_BY_ID[activeTooltip.bestProximityId]
+      : null;
 
   return (
     <div
@@ -269,12 +273,14 @@ export const IndiaMap = memo(function IndiaMap({
               {projected.regionPaths.map((p) => {
                 const proxId = regionColors[p.id];
                 const proxMeta = proxId ? PROXIMITY_BY_ID[proxId] : null;
-                const fill = proxMeta
-                  ? theme === 'dark'
-                    ? proxMeta.darkColor
-                    : proxMeta.lightColor
-                  : unguessedFill;
                 const isRevealed = revealedRegionId === p.id;
+                const fill = isRevealed
+                  ? 'var(--revealed)'
+                  : proxMeta
+                    ? theme === 'dark'
+                      ? proxMeta.darkColor
+                      : proxMeta.lightColor
+                    : unguessedFill;
                 const isPulsing = pulsingId === p.id;
                 const isHoveredGuessed = hoveredId === p.id && Boolean(guessedRegionTooltips?.[p.id]);
 
@@ -342,8 +348,8 @@ export const IndiaMap = memo(function IndiaMap({
         </svg>
       )}
 
-      {/* Non-spoiler hover/tap readout strictly for already-guessed regions */}
-      {activeTooltip && activeTooltipMeta && (
+      {/* Non-spoiler hover/tap readout strictly for already-guessed or revealed regions */}
+      {activeTooltip && (activeTooltipMeta || isRevealedTooltip) && (
         <div
           className="pointer-events-none absolute top-3 left-3 z-10 flex max-w-[75%] items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)]/95 px-2.5 py-1.5 text-xs shadow-sm"
           role="status"
@@ -352,8 +358,11 @@ export const IndiaMap = memo(function IndiaMap({
           <span
             className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/15"
             style={{
-              backgroundColor:
-                theme === 'dark' ? activeTooltipMeta.darkColor : activeTooltipMeta.lightColor,
+              backgroundColor: isRevealedTooltip
+                ? 'var(--revealed)'
+                : theme === 'dark'
+                  ? activeTooltipMeta.darkColor
+                  : activeTooltipMeta.lightColor,
             }}
             aria-hidden="true"
           />
@@ -361,7 +370,9 @@ export const IndiaMap = memo(function IndiaMap({
             {activeTooltip.labels.join(', ')}
           </span>
           <span className="shrink-0 text-[11px] text-[var(--text-secondary)]">
-            {activeTooltipMeta.label}
+            {isRevealedTooltip
+              ? activeTooltip.customLabel || 'Answer revealed'
+              : activeTooltipMeta.label}
           </span>
         </div>
       )}

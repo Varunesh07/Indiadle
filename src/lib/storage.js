@@ -1,5 +1,6 @@
 import { DATASET_VERSION, GAME_MODES, MODE_LIST, PLAY_TYPES } from './constants.js';
 import { isConsecutiveDay } from './istTime.js';
+import { ensureTimerFields, formatElapsedTime } from './timer.js';
 
 const STORAGE_PREFIX = 'indiadle:v1:';
 
@@ -25,9 +26,13 @@ export function createEmptyStats() {
   return {
     played: 0,
     solved: 0,
+    lost: 0,
     abandoned: 0,
     totalSolvedAttempts: 0,
     bestAttempts: null,
+    totalSolvedTimeMs: 0,
+    fastestSolveMs: null,
+    lastCompletedTimeMs: null,
     currentStreak: 0,
     maxStreak: 0,
     lastCompletedDateKey: null,
@@ -77,20 +82,30 @@ export function saveAllStats(stats) {
 }
 
 /**
- * Record completion (solved or abandoned) into the appropriate mode + playType stats bucket.
+ * Record completion (solved, lost, or abandoned) into the appropriate mode + playType stats bucket.
  * For daily mode, tracks calendar-day streaks across IST date keys.
  */
-export function recordGameOutcome(stats, { mode, playType, outcome, attempts, dateKey }) {
+export function recordGameOutcome(stats, { mode, playType, outcome, attempts, elapsedMs = null, dateKey }) {
   const next = structuredClone(stats);
   const bucket = next[mode][playType];
+  const validElapsed = Number.isFinite(elapsedMs) && elapsedMs >= 0 ? elapsedMs : null;
 
   bucket.played += 1;
+  if (validElapsed !== null) {
+    bucket.lastCompletedTimeMs = validElapsed;
+  }
 
   if (outcome === 'solved') {
     bucket.solved += 1;
     bucket.totalSolvedAttempts += attempts;
     if (bucket.bestAttempts === null || attempts < bucket.bestAttempts) {
       bucket.bestAttempts = attempts;
+    }
+    if (validElapsed !== null) {
+      bucket.totalSolvedTimeMs = (bucket.totalSolvedTimeMs || 0) + validElapsed;
+      if (bucket.fastestSolveMs === null || validElapsed < bucket.fastestSolveMs) {
+        bucket.fastestSolveMs = validElapsed;
+      }
     }
     bucket.distribution[getBucketId(attempts)] = (bucket.distribution[getBucketId(attempts)] || 0) + 1;
 
@@ -112,7 +127,11 @@ export function recordGameOutcome(stats, { mode, playType, outcome, attempts, da
       }
     }
   } else {
-    bucket.abandoned += 1;
+    if (outcome === 'lost') {
+      bucket.lost = (bucket.lost || 0) + 1;
+    } else {
+      bucket.abandoned = (bucket.abandoned || 0) + 1;
+    }
     bucket.currentStreak = 0;
     if (playType === PLAY_TYPES.DAILY) {
       bucket.lastCompletedDateKey = dateKey;
@@ -129,7 +148,7 @@ export function loadDailyState(mode, dateKey) {
   if (!state || state.datasetVersion !== DATASET_VERSION) {
     return null;
   }
-  return state;
+  return ensureTimerFields(state);
 }
 
 export function saveDailyState(mode, dateKey, state) {
@@ -141,7 +160,7 @@ export function loadPracticeState(mode) {
   if (!state || state.datasetVersion !== DATASET_VERSION) {
     return null;
   }
-  return state;
+  return ensureTimerFields(state);
 }
 
 export function savePracticeState(mode, state) {
@@ -187,9 +206,27 @@ export function computeDerivedStats(bucket) {
   const solveRate = bucket.played > 0 ? Math.round((bucket.solved / bucket.played) * 100) : 0;
   const averageAttempts =
     bucket.solved > 0 ? (bucket.totalSolvedAttempts / bucket.solved).toFixed(1) : '—';
+  const fastestSolve =
+    bucket.fastestSolveMs !== null && bucket.fastestSolveMs !== undefined
+      ? formatElapsedTime(bucket.fastestSolveMs)
+      : '—';
+  const averageSolveTime =
+    bucket.solved > 0 && Number.isFinite(bucket.totalSolvedTimeMs) && bucket.totalSolvedTimeMs >= 0
+      ? formatElapsedTime(bucket.totalSolvedTimeMs / bucket.solved)
+      : '—';
+  const lastCompletedTime =
+    bucket.lastCompletedTimeMs !== null && bucket.lastCompletedTimeMs !== undefined
+      ? formatElapsedTime(bucket.lastCompletedTimeMs)
+      : '—';
+
   return {
     ...bucket,
+    lost: bucket.lost || 0,
+    abandoned: bucket.abandoned || 0,
     solveRate,
     averageAttempts,
+    fastestSolve,
+    averageSolveTime,
+    lastCompletedTime,
   };
 }

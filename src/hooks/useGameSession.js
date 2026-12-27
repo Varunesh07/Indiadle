@@ -1,9 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { GAME_MODES, PLAY_TYPES } from '../lib/constants.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { GAME_MODES, MAX_GUESSES_BY_MODE, PLAY_TYPES } from '../lib/constants.js';
 import { evaluateGuess, isWarmerProximity } from '../lib/proximity.js';
 import { getISTDateKey } from '../lib/istTime.js';
 import { selectDailyTarget, selectPracticeTarget } from '../lib/puzzleSelector.js';
 import { TARGET_POOLS, getItemById, getRegionIdForGuess } from '../lib/mapData.js';
+import {
+  computeElapsedMs,
+  ensureTimerFields,
+  pauseTimerState,
+  resumeTimerState,
+} from '../lib/timer.js';
 import {
   loadAllStats,
   loadDailyState,
@@ -14,11 +20,24 @@ import {
   savePracticeState,
 } from '../lib/storage.js';
 
+function persistGame(game) {
+  if (!game) return;
+  if (game.playType === PLAY_TYPES.DAILY) {
+    saveDailyState(game.mode, game.dateKey, game);
+  } else {
+    savePracticeState(game.mode, game);
+  }
+}
+
 function createInitialDailyGame(mode, dateKey) {
   const { target, puzzleNumber } = selectDailyTarget(mode, dateKey, TARGET_POOLS[mode]);
   const saved = loadDailyState(mode, dateKey);
   if (saved && saved.targetId === target.id) {
-    return saved;
+    const normalized = ensureTimerFields(saved);
+    if (normalized.status === 'playing' && normalized.timerStarted) {
+      return resumeTimerState(normalized);
+    }
+    return normalized;
   }
   return {
     mode,
@@ -27,7 +46,10 @@ function createInitialDailyGame(mode, dateKey) {
     puzzleNumber,
     targetId: target.id,
     guesses: [], // [{ id, name, stateName, districtName, regionId, proximityId }]
-    status: 'playing', // 'playing' | 'solved' | 'abandoned'
+    status: 'playing', // 'playing' | 'solved' | 'lost' | 'abandoned'
+    elapsedMs: 0,
+    timerStarted: false,
+    timerLastResumedAt: null,
     startedAt: Date.now(),
     completedAt: null,
   };
@@ -37,7 +59,11 @@ function createInitialPracticeGame(mode, previousTargetId = null, forceNew = fal
   if (!forceNew) {
     const saved = loadPracticeState(mode);
     if (saved && getItemById(mode, saved.targetId)) {
-      return saved;
+      const normalized = ensureTimerFields(saved);
+      if (normalized.status === 'playing' && normalized.timerStarted) {
+        return resumeTimerState(normalized);
+      }
+      return normalized;
     }
   }
   const target = selectPracticeTarget(TARGET_POOLS[mode], previousTargetId);
@@ -49,6 +75,9 @@ function createInitialPracticeGame(mode, previousTargetId = null, forceNew = fal
     targetId: target.id,
     guesses: [],
     status: 'playing',
+    elapsedMs: 0,
+    timerStarted: false,
+    timerLastResumedAt: null,
     startedAt: Date.now(),
     completedAt: null,
   };
@@ -60,21 +89,15 @@ function createInitialPracticeGame(mode, previousTargetId = null, forceNew = fal
  * Compute regionId -> proximityId coloring map.
  * For Cityle, multiple cities within the same district retain the warmest achieved
  * proximity color; green ('correct') only happens on exact target city match.
+ * On loss or give-up, we keep guessed region colors intact and render the revealed
+ * target region distinctly via `revealedRegionId`.
  */
-export function computeRegionColors(guesses, status, targetId, mode) {
+export function computeRegionColors(guesses) {
   const colorMap = {};
   for (const g of guesses) {
     const regionId = g.regionId;
     if (!colorMap[regionId] || isWarmerProximity(g.proximityId, colorMap[regionId])) {
       colorMap[regionId] = g.proximityId;
-    }
-  }
-  // If player gave up, reveal the target region in green on the map
-  if (status === 'abandoned' && targetId) {
-    const targetItem = getItemById(mode, targetId);
-    if (targetItem) {
-      const targetRegionId = getRegionIdForGuess(mode, targetItem);
-      colorMap[targetRegionId] = 'correct';
     }
   }
   return colorMap;
@@ -94,14 +117,48 @@ export function useGameSession(initialMode = GAME_MODES.STATELE, initialPlayType
       : createInitialPracticeGame(initialMode)
   );
 
+  // Keep latest game ref for pagehide/visibilitychange persistence without stale closures
+  const gameRef = useRef(game);
+  gameRef.current = game;
+
   // Persist game state whenever it changes
   useEffect(() => {
-    if (game.playType === PLAY_TYPES.DAILY) {
-      saveDailyState(game.mode, game.dateKey, game);
-    } else {
-      savePracticeState(game.mode, game);
-    }
+    persistGame(game);
   }, [game]);
+
+  // Pause timer when tab is hidden or page unloads; resume when user returns to an active puzzle
+  useEffect(() => {
+    const handlePause = () => {
+      const current = gameRef.current;
+      if (current.status !== 'playing' || !current.timerStarted || !current.timerLastResumedAt) {
+        return;
+      }
+      const paused = pauseTimerState(current, Date.now());
+      persistGame(paused);
+      setGame(paused);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        handlePause();
+      } else {
+        const current = gameRef.current;
+        if (current.status === 'playing' && current.timerStarted && !current.timerLastResumedAt) {
+          setGame((prev) => resumeTimerState(prev, Date.now()));
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePause);
+    window.addEventListener('beforeunload', handlePause);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePause);
+      window.removeEventListener('beforeunload', handlePause);
+    };
+  }, []);
 
   // Clear transient feedback after a brief pause
   useEffect(() => {
@@ -112,6 +169,10 @@ export function useGameSession(initialMode = GAME_MODES.STATELE, initialPlayType
 
   const switchSession = useCallback(
     (nextMode, nextPlayType, nextDateKey = dateKey) => {
+      // Bank elapsed time for the outgoing unfinished puzzle before switching
+      const outgoing = pauseTimerState(gameRef.current, Date.now());
+      persistGame(outgoing);
+
       setMode(nextMode);
       setPlayType(nextPlayType);
       setDateKey(nextDateKey);
@@ -130,6 +191,8 @@ export function useGameSession(initialMode = GAME_MODES.STATELE, initialPlayType
     (newDateKey) => {
       setDateKey(newDateKey);
       if (playType === PLAY_TYPES.DAILY) {
+        const outgoing = pauseTimerState(gameRef.current, Date.now());
+        persistGame(outgoing);
         setGame(createInitialDailyGame(mode, newDateKey));
         setShowResultModal(false);
       }
@@ -151,6 +214,8 @@ export function useGameSession(initialMode = GAME_MODES.STATELE, initialPlayType
       const targetItem = getItemById(mode, game.targetId);
       if (!targetItem) return { ok: false, reason: 'missing_target' };
 
+      const now = Date.now();
+      const maxGuesses = MAX_GUESSES_BY_MODE[mode] ?? null;
       const proximityId = evaluateGuess(guessItem, targetItem, mode);
       const regionId = getRegionIdForGuess(mode, guessItem);
       const isSolved = proximityId === 'correct';
@@ -166,22 +231,30 @@ export function useGameSession(initialMode = GAME_MODES.STATELE, initialPlayType
       };
 
       const nextGuesses = [...game.guesses, entry];
-      const nextStatus = isSolved ? 'solved' : 'playing';
+      const isLost = !isSolved && maxGuesses !== null && nextGuesses.length >= maxGuesses;
+      const isFinished = isSolved || isLost;
+
+      const currentElapsedMs = game.timerStarted ? computeElapsedMs(game, now) : 0;
+      const nextStatus = isSolved ? 'solved' : isLost ? 'lost' : 'playing';
       const nextGame = {
         ...game,
         guesses: nextGuesses,
         status: nextStatus,
-        completedAt: isSolved ? Date.now() : null,
+        timerStarted: true,
+        elapsedMs: currentElapsedMs,
+        timerLastResumedAt: isFinished ? null : now,
+        completedAt: isFinished ? now : null,
       };
 
       setGame(nextGame);
 
-      if (isSolved) {
+      if (isSolved || isLost) {
         const nextStats = recordGameOutcome(stats, {
           mode,
           playType,
-          outcome: 'solved',
+          outcome: isSolved ? 'solved' : 'lost',
           attempts: nextGuesses.length,
+          elapsedMs: currentElapsedMs,
           dateKey: game.dateKey,
         });
         setStats(nextStats);
@@ -195,7 +268,8 @@ export function useGameSession(initialMode = GAME_MODES.STATELE, initialPlayType
         ok: true,
         entry,
         solved: isSolved,
-        focusRegionId: regionId,
+        lost: isLost,
+        focusRegionId: isLost ? getRegionIdForGuess(mode, targetItem) : regionId,
       };
     },
     [game, mode, playType, stats]
@@ -205,11 +279,15 @@ export function useGameSession(initialMode = GAME_MODES.STATELE, initialPlayType
     (options = {}) => {
       const { autoOpenResult = true } = options;
       if (game.status !== 'playing') return { ok: false };
+      const now = Date.now();
       const target = getItemById(mode, game.targetId);
+      const finalElapsedMs = game.timerStarted ? computeElapsedMs(game, now) : 0;
       const nextGame = {
         ...game,
         status: 'abandoned',
-        completedAt: Date.now(),
+        elapsedMs: finalElapsedMs,
+        timerLastResumedAt: null,
+        completedAt: now,
       };
       setGame(nextGame);
       const nextStats = recordGameOutcome(stats, {
@@ -217,6 +295,7 @@ export function useGameSession(initialMode = GAME_MODES.STATELE, initialPlayType
         playType,
         outcome: 'abandoned',
         attempts: game.guesses.length,
+        elapsedMs: finalElapsedMs,
         dateKey: game.dateKey,
       });
       setStats(nextStats);
@@ -242,19 +321,25 @@ export function useGameSession(initialMode = GAME_MODES.STATELE, initialPlayType
     setStats(fresh);
   }, []);
 
+  const maxGuesses = MAX_GUESSES_BY_MODE[mode] ?? null;
+
   const targetItem = useMemo(
     () => (game.status !== 'playing' ? getItemById(mode, game.targetId) : null),
     [game.status, game.targetId, mode]
   );
 
-  const regionColors = useMemo(
-    () => computeRegionColors(game.guesses, game.status, game.targetId, mode),
-    [game.guesses, game.status, game.targetId, mode]
-  );
+  const revealedRegionId = useMemo(() => {
+    if ((game.status !== 'lost' && game.status !== 'abandoned') || !targetItem) {
+      return null;
+    }
+    return getRegionIdForGuess(mode, targetItem);
+  }, [game.status, targetItem, mode]);
+
+  const regionColors = useMemo(() => computeRegionColors(game.guesses), [game.guesses]);
 
   const guessedIds = useMemo(() => new Set(game.guesses.map((g) => g.id)), [game.guesses]);
 
-  // Build map of guessed region metadata for non-spoiler hover tooltips (ONLY guessed regions!)
+  // Build map of guessed region metadata for non-spoiler hover tooltips (ONLY guessed or revealed regions!)
   const guessedRegionTooltips = useMemo(() => {
     const tips = {};
     for (const g of game.guesses) {
@@ -270,23 +355,25 @@ export function useGameSession(initialMode = GAME_MODES.STATELE, initialPlayType
         }
       }
     }
-    if (game.status === 'abandoned' && targetItem) {
-      const targetRegionId = getRegionIdForGuess(mode, targetItem);
-      tips[targetRegionId] = {
+    if (revealedRegionId && targetItem) {
+      tips[revealedRegionId] = {
         labels: [targetItem.name],
-        bestProximityId: 'correct',
+        bestProximityId: 'revealed',
+        customLabel: 'Answer revealed',
       };
     }
     return tips;
-  }, [game.guesses, game.status, targetItem, mode]);
+  }, [game.guesses, revealedRegionId, targetItem]);
 
   return {
     mode,
     playType,
     dateKey,
+    maxGuesses,
     game,
     stats,
     targetItem,
+    revealedRegionId,
     regionColors,
     guessedIds,
     guessedRegionTooltips,

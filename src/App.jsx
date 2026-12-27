@@ -208,6 +208,10 @@ export function App() {
             playType={session.playType}
             puzzleNumber={session.game.puzzleNumber}
             attempts={session.game.guesses.length}
+            maxGuesses={session.maxGuesses}
+            elapsedMs={session.game.elapsedMs}
+            timerStarted={session.game.timerStarted}
+            timerLastResumedAt={session.game.timerLastResumedAt}
             status={session.game.status}
             onSelectMode={handleSelectMode}
             onSelectPlayType={handleSelectPlayType}
@@ -225,6 +229,7 @@ export function App() {
                 theme={resolvedTheme}
                 regionColors={session.regionColors}
                 guessedRegionTooltips={session.guessedRegionTooltips}
+                revealedRegionId={session.revealedRegionId}
                 focusRequest={focusRequest}
                 onClearFocus={handleClearFocus}
                 onFocusComplete={handleFocusComplete}
@@ -239,11 +244,17 @@ export function App() {
                   className="flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs"
                   style={{
                     borderColor:
-                      session.game.status === 'solved' ? 'var(--correct)' : 'var(--border)',
+                      session.game.status === 'solved'
+                        ? 'var(--correct)'
+                        : session.game.status === 'lost'
+                          ? 'var(--danger)'
+                          : 'var(--border)',
                     backgroundColor:
                       session.game.status === 'solved'
                         ? 'var(--correct-soft)'
-                        : 'var(--surface-muted)',
+                        : session.game.status === 'lost'
+                          ? 'var(--danger-soft)'
+                          : 'var(--surface-muted)',
                   }}
                 >
                   <div className="min-w-0">
@@ -252,8 +263,11 @@ export function App() {
                       {session.targetItem.name}
                     </span>
                     <span className="ml-1.5 text-[var(--text-secondary)] tabular-nums">
-                      ({session.game.guesses.length}{' '}
-                      {session.game.guesses.length === 1 ? 'guess' : 'guesses'})
+                      (
+                      {session.maxGuesses
+                        ? `${session.game.guesses.length}/${session.maxGuesses}`
+                        : session.game.guesses.length}
+                      )
                     </span>
                   </div>
                   <button

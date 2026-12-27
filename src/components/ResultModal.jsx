@@ -1,8 +1,15 @@
 import { useState } from 'react';
 import { Check, RotateCcw, Share2 } from 'lucide-react';
 import { ModalShell } from './ModalShell.jsx';
-import { MODE_LIST, MODE_META, PLAY_TYPES, PROXIMITY_BY_ID } from '../lib/constants.js';
+import {
+  MAX_GUESSES_BY_MODE,
+  MODE_LIST,
+  MODE_META,
+  PLAY_TYPES,
+  PROXIMITY_BY_ID,
+} from '../lib/constants.js';
 import { formatPuzzleNumber } from '../lib/istTime.js';
+import { formatElapsedTime } from '../lib/timer.js';
 import { buildShareText, shareResultText } from '../lib/share.js';
 import { getDisambiguationSubtitle } from '../lib/search.js';
 
@@ -17,7 +24,9 @@ export function ResultModal({
 }) {
   const [shareState, setShareState] = useState('idle'); // 'idle' | 'copied' | 'failed'
   const isSolved = game.status === 'solved';
+  const isLost = game.status === 'lost';
   const modeLabel = MODE_META[game.mode]?.label || game.mode;
+  const maxGuesses = MAX_GUESSES_BY_MODE[game.mode] ?? null;
   const playLabel =
     game.playType === PLAY_TYPES.DAILY
       ? `${modeLabel} ${formatPuzzleNumber(game.puzzleNumber)}`
@@ -25,6 +34,14 @@ export function ResultModal({
 
   const bucket = stats?.[game.mode]?.[game.playType];
   const subtitle = targetItem ? getDisambiguationSubtitle(targetItem, game.mode) : '';
+  const attemptsDisplay = maxGuesses ? `${game.guesses.length}/${maxGuesses}` : `${game.guesses.length}`;
+  const timeDisplay = formatElapsedTime(game.elapsedMs || 0);
+
+  const modalTitle = isSolved
+    ? `Solved — ${playLabel}`
+    : isLost
+      ? `Out of guesses — ${playLabel}`
+      : `Round ended — ${playLabel}`;
 
   const handleShare = async () => {
     const text = buildShareText({
@@ -33,6 +50,7 @@ export function ResultModal({
       puzzleNumber: game.puzzleNumber,
       guesses: game.guesses,
       status: game.status,
+      elapsedMs: game.elapsedMs || 0,
     });
     const res = await shareResultText(text);
     if (res.ok && res.method !== 'cancelled') {
@@ -44,20 +62,21 @@ export function ResultModal({
   };
 
   return (
-    <ModalShell
-      title={isSolved ? `Solved — ${playLabel}` : `Round ended — ${playLabel}`}
-      onClose={onClose}
-    >
+    <ModalShell title={modalTitle} onClose={onClose}>
       <div className="flex flex-col gap-5">
         <div
           className="rounded-lg border px-4 py-3.5 text-center"
           style={{
-            borderColor: isSolved ? 'var(--correct)' : 'var(--border)',
-            backgroundColor: isSolved ? 'var(--correct-soft)' : 'var(--surface-muted)',
+            borderColor: isSolved ? 'var(--correct)' : isLost ? 'var(--danger)' : 'var(--border)',
+            backgroundColor: isSolved
+              ? 'var(--correct-soft)'
+              : isLost
+                ? 'var(--danger-soft)'
+                : 'var(--surface-muted)',
           }}
         >
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-            {isSolved ? 'You found it' : 'The answer was'}
+            {isSolved ? 'You found it' : isLost ? 'Out of guesses — the answer was' : 'The answer was'}
           </p>
           <p className="font-wordmark mt-1 text-2xl font-bold text-[var(--text-primary)]">
             {targetItem?.name || '—'}
@@ -68,21 +87,27 @@ export function ResultModal({
         </div>
 
         {/* Summary stats row */}
-        <div className="grid grid-cols-2 gap-3 text-center">
+        <div className="grid grid-cols-3 gap-2.5 text-center">
           <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] py-2.5">
-            <div className="tabular-nums text-xl font-bold text-[var(--text-primary)]">
-              {game.guesses.length}
+            <div className="tabular-nums text-lg font-bold text-[var(--text-primary)]">
+              {attemptsDisplay}
             </div>
             <div className="text-[11px] text-[var(--text-secondary)]">
-              {game.guesses.length === 1 ? 'Guess' : 'Guesses'}
+              {maxGuesses || game.guesses.length !== 1 ? 'Guesses' : 'Guess'}
             </div>
           </div>
           <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] py-2.5">
-            <div className="tabular-nums text-xl font-bold text-[var(--text-primary)]">
+            <div className="tabular-nums text-lg font-bold text-[var(--text-primary)]">
+              {timeDisplay}
+            </div>
+            <div className="text-[11px] text-[var(--text-secondary)]">Time</div>
+          </div>
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] py-2.5">
+            <div className="tabular-nums text-lg font-bold text-[var(--text-primary)]">
               {bucket?.currentStreak ?? 0}
             </div>
             <div className="text-[11px] text-[var(--text-secondary)]">
-              {game.playType === PLAY_TYPES.DAILY ? 'Daily streak' : 'Practice streak'}
+              {game.playType === PLAY_TYPES.DAILY ? 'Streak' : 'Run'}
             </div>
           </div>
         </div>

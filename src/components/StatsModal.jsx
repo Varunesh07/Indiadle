@@ -61,7 +61,7 @@ export function StatsModal({ stats, initialMode, initialPlayType, onClose }) {
           {[
             { label: 'Played', value: bucket.played },
             { label: 'Solved', value: bucket.solved },
-            { label: 'Given up', value: bucket.abandoned },
+            { label: 'Lost / Quit', value: bucket.lost + bucket.abandoned },
             { label: 'Solve rate', value: `${bucket.solveRate}%` },
             { label: 'Avg guesses', value: bucket.averageAttempts },
             { label: 'Best', value: bucket.bestAttempts ?? '—' },
@@ -80,7 +80,25 @@ export function StatsModal({ stats, initialMode, initialPlayType, onClose }) {
           ))}
         </div>
 
-        {/* Streak row */}
+        {/* Time & streak rows */}
+        <div className="grid grid-cols-3 gap-2.5">
+          {[
+            { label: 'Fastest solve', value: bucket.fastestSolve },
+            { label: 'Avg solve time', value: bucket.averageSolveTime },
+            { label: 'Last puzzle', value: bucket.lastCompletedTime },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-2.5 text-center"
+            >
+              <div className="tabular-nums text-base font-bold text-[var(--text-primary)]">
+                {item.value}
+              </div>
+              <div className="mt-0.5 text-[10px] text-[var(--text-secondary)]">{item.label}</div>
+            </div>
+          ))}
+        </div>
+
         <div className="grid grid-cols-2 gap-2.5">
           <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-center">
             <div className="tabular-nums text-xl font-bold text-[var(--text-primary)]">

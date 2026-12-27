@@ -14,19 +14,19 @@ export function HelpModal({ theme, onClose }) {
           <div>
             <span className="font-semibold text-[var(--text-primary)]">Statele:</span>{' '}
             <span className="text-[var(--text-secondary)]">
-              Guess any of India’s 28 states and 8 union territories.
+              Guess any of India’s 28 states and 8 union territories within 7 attempts.
             </span>
           </div>
           <div>
             <span className="font-semibold text-[var(--text-primary)]">Districtle:</span>{' '}
             <span className="text-[var(--text-secondary)]">
-              Zoom and pan to locate a hidden Indian district. Duplicate names are labelled by state.
+              Unlimited guesses. Zoom and pan to locate a hidden Indian district. Duplicate names are labelled by state.
             </span>
           </div>
           <div>
             <span className="font-semibold text-[var(--text-primary)]">Cityle:</span>{' '}
             <span className="text-[var(--text-secondary)]">
-              Guess a hidden city on the district map. Each district keeps its warmest guessed city colour until the exact target city is found.
+              Unlimited guesses on the district map. Each district keeps its warmest guessed city colour until the exact target city is found.
             </span>
           </div>
         </div>

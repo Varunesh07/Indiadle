@@ -38,6 +38,14 @@ export const PLAY_TYPES = {
   PRACTICE: 'practice',
 };
 
+export const STATELE_MAX_GUESSES = 7;
+
+export const MAX_GUESSES_BY_MODE = {
+  [GAME_MODES.STATELE]: STATELE_MAX_GUESSES,
+  [GAME_MODES.DISTRICTLE]: null,
+  [GAME_MODES.CITYLE]: null,
+};
+
 // Versioned puzzle rule identifier — bump only when intentionally changing schedule rules
 export const PUZZLE_RULE_VERSION = 'v1';
 // Dataset version must stay aligned with src/data/data-meta.json
