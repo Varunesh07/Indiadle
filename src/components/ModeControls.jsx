@@ -1,9 +1,10 @@
 import { memo, useEffect, useState } from 'react';
-import { Flag, RotateCcw } from 'lucide-react';
-import { MODE_LIST, MODE_META, PLAY_TYPES } from '../lib/constants.js';
+import { Flag, Lock, RotateCcw } from 'lucide-react';
+import { GAME_MODES, MODE_LIST, MODE_META, PLAY_TYPES } from '../lib/constants.js';
 import { formatPuzzleNumber } from '../lib/istTime.js';
 import { formatElapsedTime } from '../lib/timer.js';
 import { useISTCountdown } from '../hooks/useCountdown.js';
+import { PracticeStateSelector } from './PracticeStateSelector.jsx';
 
 const DailyCountdownBadge = memo(function DailyCountdownBadge({ onDayRollover }) {
   const countdown = useISTCountdown(onDayRollover);
@@ -63,6 +64,10 @@ export function ModeControls({
   mode,
   playType,
   puzzleNumber,
+  scopeStateName,
+  practiceStateId,
+  dailyStatuses,
+  isLocked,
   attempts,
   maxGuesses = null,
   elapsedMs = 0,
@@ -71,12 +76,21 @@ export function ModeControls({
   status,
   onSelectMode,
   onSelectPlayType,
+  onSelectPracticeState,
   onDayRollover,
   onRequestGiveUp,
   onNewPractice,
   onOpenResults,
 }) {
   const attemptsLabel = maxGuesses ? `${attempts}/${maxGuesses}` : `${attempts}`;
+  const showPracticeStateSelector =
+    playType === PLAY_TYPES.PRACTICE &&
+    (mode === GAME_MODES.DISTRICTLE || mode === GAME_MODES.CITYLE);
+
+  const contextLabel =
+    !isLocked && scopeStateName && mode !== GAME_MODES.STATELE
+      ? `${MODE_META[mode].label} — ${scopeStateName}`
+      : null;
 
   return (
     <section
@@ -84,14 +98,16 @@ export function ModeControls({
       aria-label="Game mode and status controls"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {/* Three game mode tabs */}
+        {/* Four game mode tabs */}
         <div
-          className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-0.5"
+          className="inline-flex max-w-full overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-0.5"
           role="tablist"
           aria-label="Game modes"
         >
           {MODE_LIST.map((m) => {
             const active = m === mode;
+            const tabLocked =
+              playType === PLAY_TYPES.DAILY && dailyStatuses?.[m]?.status === 'locked';
             return (
               <button
                 key={m}
@@ -99,12 +115,19 @@ export function ModeControls({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onSelectMode(m)}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-[13px] ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition-colors sm:px-3.5 sm:text-[13px] ${
                   active
                     ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(73,39,24,0.08)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
+                {tabLocked && (
+                  <Lock
+                    className="h-3 w-3 shrink-0 opacity-70"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                )}
                 {MODE_META[m].label}
               </button>
             );
@@ -113,7 +136,7 @@ export function ModeControls({
 
         {/* Daily vs Unlimited toggle */}
         <div
-          className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-0.5"
+          className="inline-flex shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-0.5"
           role="group"
           aria-label="Play type"
         >
@@ -143,30 +166,50 @@ export function ModeControls({
 
       {/* Compact status strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          {contextLabel && (
+            <>
+              <span
+                className="font-semibold text-[var(--text-primary)]"
+                data-testid="mode-context-label"
+              >
+                {contextLabel}
+              </span>
+              <span className="text-[var(--border-strong)]" aria-hidden="true">
+                ·
+              </span>
+            </>
+          )}
+
           <span className="font-semibold text-[var(--text-primary)] tabular-nums">
             {playType === PLAY_TYPES.DAILY
               ? `Daily ${formatPuzzleNumber(puzzleNumber || 1)}`
-              : 'Unlimited Practice'}
+              : 'Unlimited'}
           </span>
-          <span className="text-[var(--border-strong)]" aria-hidden="true">
-            ·
-          </span>
-          <span
-            className="tabular-nums text-[var(--text-secondary)]"
-            data-testid="attempt-counter"
-          >
-            Guesses: {attemptsLabel}
-          </span>
-          <span className="text-[var(--border-strong)]" aria-hidden="true">
-            |
-          </span>
-          <GameplayTimer
-            elapsedMs={elapsedMs}
-            timerStarted={timerStarted}
-            timerLastResumedAt={timerLastResumedAt}
-            isPlaying={status === 'playing'}
-          />
+
+          {!isLocked && status !== 'unavailable' && (
+            <>
+              <span className="text-[var(--border-strong)]" aria-hidden="true">
+                ·
+              </span>
+              <span
+                className="tabular-nums text-[var(--text-secondary)]"
+                data-testid="attempt-counter"
+              >
+                Guesses: {attemptsLabel}
+              </span>
+              <span className="text-[var(--border-strong)]" aria-hidden="true">
+                |
+              </span>
+              <GameplayTimer
+                elapsedMs={elapsedMs}
+                timerStarted={timerStarted}
+                timerLastResumedAt={timerLastResumedAt}
+                isPlaying={status === 'playing'}
+              />
+            </>
+          )}
+
           {playType === PLAY_TYPES.DAILY && (
             <>
               <span className="hidden text-[var(--border-strong)] sm:inline" aria-hidden="true">
@@ -177,8 +220,15 @@ export function ModeControls({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          {status === 'playing' && (
+        <div className="flex flex-wrap items-center gap-2">
+          {showPracticeStateSelector && (
+            <PracticeStateSelector
+              selectedStateId={practiceStateId}
+              onSelectState={onSelectPracticeState}
+            />
+          )}
+
+          {!isLocked && status === 'playing' && (
             <button
               type="button"
               onClick={onRequestGiveUp}
@@ -188,7 +238,7 @@ export function ModeControls({
               Give up
             </button>
           )}
-          {status !== 'playing' && (
+          {!isLocked && status !== 'playing' && status !== 'unavailable' && (
             <button
               type="button"
               onClick={onOpenResults}

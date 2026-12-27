@@ -18,7 +18,15 @@ export function GuessHistory({ mode, guesses, theme = 'light', onInspectGuess })
 
       {guesses.length === 0 ? (
         <div className="px-3.5 py-7 text-center text-xs leading-relaxed text-[var(--text-muted)]">
-          Pick a {mode === 'statele' ? 'state or UT' : mode === 'districtle' ? 'district' : 'city'} to begin.
+          Pick a{' '}
+          {mode === 'statele'
+            ? 'state or UT'
+            : mode === 'tamilnadle'
+              ? 'Tamil Nadu district'
+              : mode === 'districtle'
+                ? 'district'
+                : 'city'}{' '}
+          to begin.
           <br />
           Darker brown means closer.
         </div>

@@ -122,16 +122,13 @@ describe('useGameSession Statele limit & stopwatch', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-26T10:00:00Z'));
 
-    const { result } = renderHook(() => useGameSession(GAME_MODES.DISTRICTLE, PLAY_TYPES.DAILY));
+    const { result } = renderHook(() =>
+      useGameSession(GAME_MODES.DISTRICTLE, PLAY_TYPES.PRACTICE, 'in-up')
+    );
     expect(result.current.maxGuesses).toBeNull();
 
-    const dateKey = getISTDateKey();
-    const { target: distTarget } = selectDailyTarget(
-      GAME_MODES.DISTRICTLE,
-      dateKey,
-      TARGET_POOLS.districtle
-    );
-    const distWrongs = TARGET_POOLS.districtle.filter((d) => d.id !== distTarget.id);
+    const distPool = result.current.activeGuessPool;
+    const distWrongs = distPool.filter((d) => d.id !== result.current.game.targetId);
 
     for (let i = 0; i < 9; i++) {
       act(() => {
@@ -145,9 +142,9 @@ describe('useGameSession Statele limit & stopwatch', () => {
       vi.advanceTimersByTime(10_000);
     });
 
-    // Switch to Cityle daily -> pauses Districtle at 10s, Cityle starts fresh at 0s
+    // Switch to Cityle practice -> pauses Districtle at 10s, Cityle starts fresh at 0s
     act(() => {
-      result.current.switchSession(GAME_MODES.CITYLE, PLAY_TYPES.DAILY);
+      result.current.switchSession(GAME_MODES.CITYLE, PLAY_TYPES.PRACTICE, 'in-up');
     });
     expect(result.current.game.elapsedMs).toBe(0);
     expect(result.current.game.timerStarted).toBe(false);
@@ -158,7 +155,7 @@ describe('useGameSession Statele limit & stopwatch', () => {
     });
 
     act(() => {
-      result.current.switchSession(GAME_MODES.DISTRICTLE, PLAY_TYPES.DAILY);
+      result.current.switchSession(GAME_MODES.DISTRICTLE, PLAY_TYPES.PRACTICE, 'in-up');
     });
     expect(result.current.game.elapsedMs).toBe(10_000);
     expect(result.current.game.timerLastResumedAt).not.toBeNull();

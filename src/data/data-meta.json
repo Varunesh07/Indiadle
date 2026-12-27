@@ -7,7 +7,8 @@
     "totalStatesAndUTs": 36,
     "districts": 734,
     "citiesGuessPool": 1154,
-    "citiesTargetPool": 364
+    "citiesTargetPool": 364,
+    "tamilNaduDistricts": 38
   },
   "sources": [
     {
@@ -32,6 +33,14 @@
       "vintage": "2026-12-26 export",
       "sha256": "de75694f7e3e50bb7172cb66edec338d2c5f734bd1b99d19d7c149acf0a7711d",
       "notes": "Guessable pool includes Indian national/state/UT capitals (PPLC/PPLA), district headquarters with population ≥ 25,000 (PPLA2), and cities with population ≥ 50,000. Target pool includes capitals and cities with population ≥ 150,000 (excluding sub-city PPLX entries). Population figures are used strictly offline during curation and never bundled or shown in gameplay."
+    },
+    {
+      "name": "Tamil Nadu 38-District Boundaries (datta07/INDIAN-SHAPEFILES)",
+      "repository": "https://github.com/datta07/INDIAN-SHAPEFILES",
+      "license": "MIT License",
+      "vintage": "2022 (38 districts including Mayiladuthurai, Chengalpattu, Kallakurichi, Ranipet, Tenkasi, and Tirupathur)",
+      "sha256": "73a342b27aadd1381d1a8f282ff9e1dbfa1da437c71cbb833764aafa53d513c8",
+      "notes": "Used for Tamilnadle and Tamil Nadu state-specific Districtle/Cityle views so all 38 official districts including Mayiladuthurai are accurately represented."
     }
   ],
   "bundleSizesBytes": {

@@ -2,9 +2,17 @@ export const GAME_MODES = {
   STATELE: 'statele',
   DISTRICTLE: 'districtle',
   CITYLE: 'cityle',
+  TAMILNADLE: 'tamilnadle',
 };
 
-export const MODE_LIST = [GAME_MODES.STATELE, GAME_MODES.DISTRICTLE, GAME_MODES.CITYLE];
+export const MODE_LIST = [
+  GAME_MODES.STATELE,
+  GAME_MODES.DISTRICTLE,
+  GAME_MODES.CITYLE,
+  GAME_MODES.TAMILNADLE,
+];
+
+export const TAMILNADU_STATE_ID = 'in-tn';
 
 export const MODE_META = {
   [GAME_MODES.STATELE]: {
@@ -20,16 +28,24 @@ export const MODE_META = {
     label: 'Districtle',
     shortLabel: 'District',
     pluralLabel: 'Districts',
-    placeholder: 'Search an Indian district…',
-    description: 'Identify the hidden Indian district.',
+    placeholder: 'Search a district in this state…',
+    description: 'Identify the hidden district inside the selected state.',
   },
   [GAME_MODES.CITYLE]: {
     id: GAME_MODES.CITYLE,
     label: 'Cityle',
     shortLabel: 'City',
     pluralLabel: 'Cities',
-    placeholder: 'Search an Indian city…',
-    description: 'Identify the hidden Indian city using district highlights.',
+    placeholder: 'Search a city in this state…',
+    description: 'Identify the hidden city inside the selected state.',
+  },
+  [GAME_MODES.TAMILNADLE]: {
+    id: GAME_MODES.TAMILNADLE,
+    label: 'Tamilnadle',
+    shortLabel: 'District',
+    pluralLabel: 'Tamil Nadu Districts',
+    placeholder: 'Search a Tamil Nadu district…',
+    description: 'Identify the hidden district in Tamil Nadu within 5 guesses.',
   },
 };
 
@@ -39,11 +55,13 @@ export const PLAY_TYPES = {
 };
 
 export const STATELE_MAX_GUESSES = 7;
+export const TAMILNADLE_MAX_GUESSES = 5;
 
 export const MAX_GUESSES_BY_MODE = {
   [GAME_MODES.STATELE]: STATELE_MAX_GUESSES,
   [GAME_MODES.DISTRICTLE]: null,
   [GAME_MODES.CITYLE]: null,
+  [GAME_MODES.TAMILNADLE]: TAMILNADLE_MAX_GUESSES,
 };
 
 // Versioned puzzle rule identifier — bump only when intentionally changing schedule rules
@@ -167,6 +185,14 @@ export const DISTANCE_THRESHOLDS_KM = {
     warm: 450,
     slightly_warm: 850,
     cold: 1350,
+  },
+  // Calibrated fallback for Tamil Nadu (~580 km north-south diameter)
+  [GAME_MODES.TAMILNADLE]: {
+    very_hot: 70,
+    hot: 151,
+    warm: 255,
+    slightly_warm: 371,
+    cold: 476,
   },
 };
 

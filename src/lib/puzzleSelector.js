@@ -81,6 +81,85 @@ export function selectDailyTarget(mode, dateKey, targetPool) {
 }
 
 /**
+ * Deterministically pick a single item from a pool using a custom seed string.
+ */
+export function selectSeededItem(pool, seedString) {
+  if (!pool || pool.length === 0) return null;
+  const canonical = getCanonicalTargetPool(pool);
+  const rng = createRng(hashString(seedString));
+  const idx = Math.floor(rng() * canonical.length);
+  return canonical[Math.min(idx, canonical.length - 1)];
+}
+
+/**
+ * Generate the complete deterministic connected daily challenge bundle for an IST date.
+ * - Statele: full-cycle shuffle across all 36 states & UTs (preserves existing schedule)
+ * - Districtle: deterministically selected from today's Statele state's districts
+ * - Cityle: deterministically selected from today's Statele state's eligible target cities
+ * - Tamilnadle: independent full-cycle shuffle across all 38 Tamil Nadu districts
+ */
+export function getDailyChallengeBundle(dateKey, { statesPool, getDistricts, getTargetCities, tnDistricts }) {
+  const stateleInfo = selectDailyTarget('statele', dateKey, statesPool);
+  const state = stateleInfo.target;
+
+  const stateDistricts = getDistricts(state.id) || [];
+  const stateTargetCities = getTargetCities(state.id) || [];
+
+  const distTarget =
+    stateDistricts.length > 0
+      ? selectSeededItem(
+          stateDistricts,
+          `${PUZZLE_RULE_VERSION}:${DATASET_VERSION}:daily-districtle:${dateKey}:${state.id}`
+        )
+      : null;
+
+  const cityTarget =
+    stateTargetCities.length > 0
+      ? selectSeededItem(
+          stateTargetCities,
+          `${PUZZLE_RULE_VERSION}:${DATASET_VERSION}:daily-cityle:${dateKey}:${state.id}`
+        )
+      : null;
+
+  const tnInfo =
+    tnDistricts && tnDistricts.length > 0
+      ? selectDailyTarget('tamilnadle', dateKey, tnDistricts)
+      : { target: null, puzzleNumber: stateleInfo.puzzleNumber };
+
+  return {
+    dateKey,
+    puzzleNumber: stateleInfo.puzzleNumber,
+    datasetVersion: DATASET_VERSION,
+    statele: {
+      target: state,
+      eligibleCount: statesPool.length,
+      available: true,
+    },
+    districtle: {
+      scopeStateId: state.id,
+      scopeStateName: state.name,
+      target: distTarget,
+      eligibleCount: stateDistricts.length,
+      available: stateDistricts.length > 0 && Boolean(distTarget),
+    },
+    cityle: {
+      scopeStateId: state.id,
+      scopeStateName: state.name,
+      target: cityTarget,
+      eligibleCount: stateTargetCities.length,
+      available: stateTargetCities.length > 0 && Boolean(cityTarget),
+    },
+    tamilnadle: {
+      scopeStateId: 'in-tn',
+      scopeStateName: 'Tamil Nadu',
+      target: tnInfo.target,
+      eligibleCount: tnDistricts?.length || 0,
+      available: Boolean(tnInfo.target),
+    },
+  };
+}
+
+/**
  * Randomly pick an eligible target for unlimited practice mode,
  * avoiding immediate repetition of the previous target id when possible.
  */

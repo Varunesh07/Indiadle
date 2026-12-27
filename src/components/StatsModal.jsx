@@ -3,11 +3,11 @@ import { ModalShell } from './ModalShell.jsx';
 import { DISTRIBUTION_BUCKETS, MODE_LIST, MODE_META, PLAY_TYPES } from '../lib/constants.js';
 import { computeDerivedStats } from '../lib/storage.js';
 
-export function StatsModal({ stats, initialMode, initialPlayType, onClose }) {
+export function StatsModal({ stats, dailyCompletion, initialMode, initialPlayType, onClose }) {
   const [selectedMode, setSelectedMode] = useState(initialMode);
   const [selectedPlayType, setSelectedPlayType] = useState(initialPlayType);
 
-  const bucket = computeDerivedStats(stats[selectedMode][selectedPlayType]);
+  const bucket = computeDerivedStats(stats[selectedMode]?.[selectedPlayType]);
   const maxDist = Math.max(
     1,
     ...DISTRIBUTION_BUCKETS.map((b) => bucket.distribution[b.id] || 0)
@@ -18,13 +18,13 @@ export function StatsModal({ stats, initialMode, initialPlayType, onClose }) {
       <div className="flex flex-col gap-5">
         {/* Mode selector */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-0.5">
+          <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-0.5">
             {MODE_LIST.map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setSelectedMode(m)}
-                className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors sm:text-xs ${
                   selectedMode === m
                     ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -35,7 +35,7 @@ export function StatsModal({ stats, initialMode, initialPlayType, onClose }) {
             ))}
           </div>
 
-          <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-0.5">
+          <div className="inline-flex shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-0.5">
             {[
               { id: PLAY_TYPES.DAILY, label: 'Daily' },
               { id: PLAY_TYPES.PRACTICE, label: 'Unlimited' },
@@ -60,9 +60,9 @@ export function StatsModal({ stats, initialMode, initialPlayType, onClose }) {
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
           {[
             { label: 'Played', value: bucket.played },
-            { label: 'Solved', value: bucket.solved },
+            { label: 'Won', value: bucket.solved },
             { label: 'Lost / Quit', value: bucket.lost + bucket.abandoned },
-            { label: 'Solve rate', value: `${bucket.solveRate}%` },
+            { label: 'Win rate', value: `${bucket.solveRate}%` },
             { label: 'Avg guesses', value: bucket.averageAttempts },
             { label: 'Best', value: bucket.bestAttempts ?? '—' },
           ].map((stat) => (
@@ -105,16 +105,45 @@ export function StatsModal({ stats, initialMode, initialPlayType, onClose }) {
               {bucket.currentStreak}
             </div>
             <div className="text-[11px] text-[var(--text-secondary)]">
-              {selectedPlayType === PLAY_TYPES.DAILY ? 'Current daily streak' : 'Current streak'}
+              {selectedPlayType === PLAY_TYPES.DAILY ? 'Current win streak' : 'Current streak'}
             </div>
           </div>
           <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-center">
             <div className="tabular-nums text-xl font-bold text-[var(--text-primary)]">
               {bucket.maxStreak}
             </div>
-            <div className="text-[11px] text-[var(--text-secondary)]">Best streak</div>
+            <div className="text-[11px] text-[var(--text-secondary)]">Longest win streak</div>
           </div>
         </div>
+
+        {/* Overall daily challenge completion (separate from win streaks) */}
+        {dailyCompletion && (
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/60 p-3">
+            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              All daily challenges completed
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div>
+                <div className="tabular-nums text-base font-bold text-[var(--text-primary)]">
+                  {dailyCompletion.completedDays}
+                </div>
+                <div className="text-[10px] text-[var(--text-secondary)]">Days finished</div>
+              </div>
+              <div>
+                <div className="tabular-nums text-base font-bold text-[var(--text-primary)]">
+                  {dailyCompletion.currentStreak}
+                </div>
+                <div className="text-[10px] text-[var(--text-secondary)]">Completion streak</div>
+              </div>
+              <div>
+                <div className="tabular-nums text-base font-bold text-[var(--text-primary)]">
+                  {dailyCompletion.maxStreak}
+                </div>
+                <div className="text-[10px] text-[var(--text-secondary)]">Best streak</div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Attempt distribution */}
         <div>
