@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Header } from './components/Header.jsx';
 import { ModeControls } from './components/ModeControls.jsx';
+import { DailyProgress } from './components/DailyProgress.jsx';
+import { LockedChallengeCard } from './components/LockedChallengeCard.jsx';
 import { IndiaMap } from './components/IndiaMap.jsx';
 import { ProximityLegend } from './components/ProximityLegend.jsx';
 import { GuessInput } from './components/GuessInput.jsx';
@@ -12,9 +14,8 @@ import { SettingsModal } from './components/SettingsModal.jsx';
 import { GiveUpDialog } from './components/GiveUpDialog.jsx';
 import { AttributionView } from './components/AttributionView.jsx';
 import { useGameSession } from './hooks/useGameSession.js';
-import { GUESS_POOLS } from './lib/mapData.js';
 import { loadSettings, resolveTheme, saveSettings } from './lib/storage.js';
-import { MODE_META } from './lib/constants.js';
+import { GAME_MODES, MODE_META, PLAY_TYPES } from './lib/constants.js';
 
 function getSystemPrefersDark() {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -34,10 +35,13 @@ export function App() {
   const focusTokenRef = useRef(0);
   const pendingResultTokenRef = useRef(null);
 
-  const session = useGameSession(settings.lastMode, settings.lastPlayType);
+  const session = useGameSession(
+    settings.lastMode,
+    settings.lastPlayType,
+    settings.practiceStateId || 'in-ka'
+  );
   const resolvedTheme = resolveTheme(settings.theme, systemPrefersDark);
 
-  // Listen for OS color-scheme changes when user picks System theme
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return undefined;
@@ -48,7 +52,6 @@ export function App() {
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
-  // Sync resolved theme attribute to root html element and theme-color meta tag
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', resolvedTheme);
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -57,7 +60,6 @@ export function App() {
     }
   }, [resolvedTheme]);
 
-  // Listen for hash navigation so #attribution behaves like a clean dedicated view
   useEffect(() => {
     const onHashChange = () => {
       setView(window.location.hash === '#attribution' ? 'attribution' : 'game');
@@ -107,6 +109,16 @@ export function App() {
       pendingResultTokenRef.current = null;
       updateSettings({ lastPlayType: nextPlayType });
       session.switchSession(session.mode, nextPlayType);
+      setFocusRequest(null);
+    },
+    [session, updateSettings]
+  );
+
+  const handleSelectPracticeState = useCallback(
+    (nextStateId) => {
+      pendingResultTokenRef.current = null;
+      updateSettings({ practiceStateId: nextStateId });
+      session.changePracticeState(nextStateId);
       setFocusRequest(null);
     },
     [session, updateSettings]
@@ -184,6 +196,13 @@ export function App() {
     [session, updateSettings]
   );
 
+  const isUnavailable = session.game.status === 'unavailable';
+  const showLimitedNotice =
+    !session.isCurrentModeLocked &&
+    !isUnavailable &&
+    session.mode !== GAME_MODES.STATELE &&
+    session.activeEligibleCount === 1;
+
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text-primary)]">
       <Header
@@ -198,7 +217,7 @@ export function App() {
           <AttributionView onBack={goHome} />
         </div>
       ) : (
-        <main className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col gap-3 px-3 py-3 sm:gap-4 sm:px-6 sm:py-4">
+        <main className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col gap-3 px-3 py-3 sm:gap-3.5 sm:px-6 sm:py-4">
           <h1 className="sr-only">
             Indiadle — {MODE_META[session.mode].label} Indian Geography Guessing Game
           </h1>
@@ -206,7 +225,11 @@ export function App() {
           <ModeControls
             mode={session.mode}
             playType={session.playType}
-            puzzleNumber={session.game.puzzleNumber}
+            puzzleNumber={session.dailyBundle.puzzleNumber}
+            scopeStateName={session.effectiveScopeStateName}
+            practiceStateId={session.practiceStateId}
+            dailyStatuses={session.dailyStatuses}
+            isLocked={session.isCurrentModeLocked}
             attempts={session.game.guesses.length}
             maxGuesses={session.maxGuesses}
             elapsedMs={session.game.elapsedMs}
@@ -215,88 +238,130 @@ export function App() {
             status={session.game.status}
             onSelectMode={handleSelectMode}
             onSelectPlayType={handleSelectPlayType}
+            onSelectPracticeState={handleSelectPracticeState}
             onDayRollover={session.handleDayRollover}
             onRequestGiveUp={handleRequestGiveUp}
             onNewPractice={session.startNewPractice}
             onOpenResults={() => session.setShowResultModal(true)}
           />
 
-          {/* Map-first layout: stacked on mobile, side-by-side on wide screens */}
-          <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start lg:gap-5">
-            <div className="flex flex-col gap-2.5">
-              <IndiaMap
-                mode={session.mode}
-                theme={resolvedTheme}
-                regionColors={session.regionColors}
-                guessedRegionTooltips={session.guessedRegionTooltips}
-                revealedRegionId={session.revealedRegionId}
-                focusRequest={focusRequest}
-                onClearFocus={handleClearFocus}
-                onFocusComplete={handleFocusComplete}
-              />
-              <ProximityLegend theme={resolvedTheme} />
+          {session.playType === PLAY_TYPES.DAILY && (
+            <DailyProgress
+              puzzleNumber={session.dailyBundle.puzzleNumber}
+              dailyStatuses={session.dailyStatuses}
+              activeMode={session.mode}
+              onSelectMode={handleSelectMode}
+            />
+          )}
+
+          {/* Limited eligible locations notice for single-district / single-city UTs */}
+          {showLimitedNotice && (
+            <div
+              className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/70 px-3 py-2 text-xs text-[var(--text-secondary)]"
+              role="status"
+            >
+              This region has limited eligible{' '}
+              {session.mode === GAME_MODES.DISTRICTLE ? 'districts' : 'cities'} in the current
+              dataset (1 eligible answer).
             </div>
+          )}
 
-            <aside className="flex flex-col gap-3">
-              {/* Compact finished banner when modal is dismissed */}
-              {session.game.status !== 'playing' && session.targetItem && (
-                <div
-                  className="flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs"
-                  style={{
-                    borderColor:
-                      session.game.status === 'solved'
-                        ? 'var(--correct)'
-                        : session.game.status === 'lost'
-                          ? 'var(--danger)'
-                          : 'var(--border)',
-                    backgroundColor:
-                      session.game.status === 'solved'
-                        ? 'var(--correct-soft)'
-                        : session.game.status === 'lost'
-                          ? 'var(--danger-soft)'
-                          : 'var(--surface-muted)',
-                  }}
-                >
-                  <div className="min-w-0">
-                    <span className="font-semibold text-[var(--text-primary)]">
-                      {session.game.status === 'solved' ? 'Solved: ' : 'Answer: '}
-                      {session.targetItem.name}
-                    </span>
-                    <span className="ml-1.5 text-[var(--text-secondary)] tabular-nums">
-                      (
-                      {session.maxGuesses
-                        ? `${session.game.guesses.length}/${session.maxGuesses}`
-                        : session.game.guesses.length}
-                      )
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => session.setShowResultModal(true)}
-                    className="shrink-0 font-semibold text-[var(--text-primary)] underline decoration-[var(--border-strong)] underline-offset-2"
+          {session.isCurrentModeLocked ? (
+            <LockedChallengeCard
+              mode={session.mode}
+              onGoToStatele={() => handleSelectMode(GAME_MODES.STATELE)}
+            />
+          ) : isUnavailable ? (
+            <div
+              className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--map-bg)] px-6 py-16 text-center"
+              role="status"
+            >
+              <h2 className="font-wordmark text-xl font-bold text-[var(--text-primary)]">
+                Challenge unavailable
+              </h2>
+              <p className="max-w-sm text-sm text-[var(--text-secondary)]">
+                {session.effectiveScopeStateName || 'This region'} does not have eligible{' '}
+                {session.mode === GAME_MODES.DISTRICTLE ? 'districts' : 'cities'} in the current
+                dataset. This does not affect your statistics or streaks.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start lg:gap-5">
+              <div className="flex flex-col gap-2.5">
+                <IndiaMap
+                  mode={session.mode}
+                  scopeStateId={session.effectiveScopeStateId}
+                  theme={resolvedTheme}
+                  regionColors={session.regionColors}
+                  guessedRegionTooltips={session.guessedRegionTooltips}
+                  revealedRegionId={session.revealedRegionId}
+                  focusRequest={focusRequest}
+                  onClearFocus={handleClearFocus}
+                  onFocusComplete={handleFocusComplete}
+                />
+                <ProximityLegend theme={resolvedTheme} />
+              </div>
+
+              <aside className="flex flex-col gap-3">
+                {session.game.status !== 'playing' && session.targetItem && (
+                  <div
+                    className="flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs"
+                    style={{
+                      borderColor:
+                        session.game.status === 'solved'
+                          ? 'var(--correct)'
+                          : session.game.status === 'lost'
+                            ? 'var(--danger)'
+                            : 'var(--border)',
+                      backgroundColor:
+                        session.game.status === 'solved'
+                          ? 'var(--correct-soft)'
+                          : session.game.status === 'lost'
+                            ? 'var(--danger-soft)'
+                            : 'var(--surface-muted)',
+                    }}
                   >
-                    Share
-                  </button>
-                </div>
-              )}
+                    <div className="min-w-0">
+                      <span className="font-semibold text-[var(--text-primary)]">
+                        {session.game.status === 'solved' ? 'Solved: ' : 'Answer: '}
+                        {session.targetItem.name}
+                      </span>
+                      <span className="ml-1.5 text-[var(--text-secondary)] tabular-nums">
+                        (
+                        {session.maxGuesses
+                          ? `${session.game.guesses.length}/${session.maxGuesses}`
+                          : session.game.guesses.length}
+                        )
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => session.setShowResultModal(true)}
+                      className="shrink-0 font-semibold text-[var(--text-primary)] underline decoration-[var(--border-strong)] underline-offset-2"
+                    >
+                      Share
+                    </button>
+                  </div>
+                )}
 
-              <GuessInput
-                mode={session.mode}
-                items={GUESS_POOLS[session.mode]}
-                guessedIds={session.guessedIds}
-                disabled={session.game.status !== 'playing'}
-                feedbackMessage={session.feedbackMessage}
-                onSubmitGuess={handleSubmitGuess}
-              />
+                <GuessInput
+                  mode={session.mode}
+                  items={session.activeGuessPool}
+                  guessedIds={session.guessedIds}
+                  disabled={session.game.status !== 'playing'}
+                  feedbackMessage={session.feedbackMessage}
+                  onSubmitGuess={handleSubmitGuess}
+                />
 
-              <GuessHistory
-                mode={session.mode}
-                guesses={session.game.guesses}
-                theme={resolvedTheme}
-                onInspectGuess={handleInspectGuess}
-              />
-            </aside>
-          </div>
+                <GuessHistory
+                  mode={session.mode}
+                  guesses={session.game.guesses}
+                  theme={resolvedTheme}
+                  onInspectGuess={handleInspectGuess}
+                />
+              </aside>
+            </div>
+          )}
         </main>
       )}
 
@@ -318,22 +383,26 @@ export function App() {
         </div>
       </footer>
 
-      {/* Dialogs */}
-      {session.showResultModal && session.game.status !== 'playing' && (
-        <ResultModal
-          game={session.game}
-          targetItem={session.targetItem}
-          stats={session.stats}
-          theme={resolvedTheme}
-          onClose={() => session.setShowResultModal(false)}
-          onPlayAgain={session.startNewPractice}
-          onSwitchMode={handleSwitchModeFromResult}
-        />
-      )}
+      {session.showResultModal &&
+        !session.isCurrentModeLocked &&
+        session.game.status !== 'playing' &&
+        session.game.status !== 'unavailable' && (
+          <ResultModal
+            game={session.game}
+            targetItem={session.targetItem}
+            stats={session.stats}
+            dailyStatuses={session.dailyStatuses}
+            theme={resolvedTheme}
+            onClose={() => session.setShowResultModal(false)}
+            onPlayAgain={session.startNewPractice}
+            onSwitchMode={handleSwitchModeFromResult}
+          />
+        )}
 
       {activeModal === 'stats' && (
         <StatsModal
           stats={session.stats}
+          dailyCompletion={session.dailyCompletion}
           initialMode={session.mode}
           initialPlayType={session.playType}
           onClose={() => setActiveModal(null)}

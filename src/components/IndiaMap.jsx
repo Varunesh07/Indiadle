@@ -4,7 +4,7 @@ import { select } from 'd3-selection';
 import { zoom, zoomIdentity } from 'd3-zoom';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { GAME_MODES, PROXIMITY_BY_ID, UNGUESSED_COLOR } from '../lib/constants.js';
-import { loadDistrictsGeometry, loadStatesGeometry } from '../lib/mapData.js';
+import { loadStateScopedGeometry, loadStatesGeometry } from '../lib/mapData.js';
 
 import {
   FOCUS_ANIMATION_MS,
@@ -16,11 +16,14 @@ import {
 
 /**
  * Reusable interactive India map built with D3-geo + TopoJSON + d3-zoom.
+ * Renders all of India for Statele, or fits strictly the selected state's district
+ * boundaries for Districtle, Cityle, and Tamilnadle.
  * Memoized so typing in the search bar or ticking timers never re-renders polygons.
  * Never reveals names or metadata for unguessed regions.
  */
 export const IndiaMap = memo(function IndiaMap({
   mode,
+  scopeStateId = null,
   theme,
   regionColors,
   guessedRegionTooltips,
@@ -29,7 +32,7 @@ export const IndiaMap = memo(function IndiaMap({
   onClearFocus,
   onFocusComplete,
 }) {
-  const isDistrictLevel = mode !== GAME_MODES.STATELE;
+  const isStateScoped = mode !== GAME_MODES.STATELE && Boolean(scopeStateId);
   const [bundle, setBundle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -49,7 +52,10 @@ export const IndiaMap = memo(function IndiaMap({
     setLoading(true);
     setLoadError(null);
 
-    const loader = isDistrictLevel ? loadDistrictsGeometry : loadStatesGeometry;
+    const loader = isStateScoped
+      ? () => loadStateScopedGeometry(scopeStateId)
+      : loadStatesGeometry;
+
     loader()
       .then((data) => {
         if (!active) return;
@@ -65,17 +71,20 @@ export const IndiaMap = memo(function IndiaMap({
     return () => {
       active = false;
     };
-  }, [isDistrictLevel]);
+  }, [isStateScoped, scopeStateId]);
 
   // Build stable projection & path strings strictly when geometry bundle changes
   const projected = useMemo(() => {
-    if (!bundle) return null;
+    if (!bundle || !bundle.regions?.features?.length) return null;
+    const pad = isStateScoped ? 36 : 24;
+    const fitTarget =
+      bundle.stateOutlines?.features?.length > 0 ? bundle.stateOutlines : bundle.regions;
     const projection = geoMercator().fitExtent(
       [
-        [24, 22],
-        [MAP_WIDTH - 24, MAP_HEIGHT - 22],
+        [pad, pad],
+        [MAP_WIDTH - pad, MAP_HEIGHT - pad],
       ],
-      bundle.stateOutlines
+      fitTarget
     );
     const pathGen = geoPath(projection);
 
@@ -85,7 +94,7 @@ export const IndiaMap = memo(function IndiaMap({
       bounds: pathGen.bounds(f),
     }));
 
-    const stateOutlinePaths = isDistrictLevel
+    const stateOutlinePaths = isStateScoped
       ? bundle.stateOutlines.features.map((f) => ({
           id: f.id,
           d: pathGen(f) || '',
@@ -95,7 +104,7 @@ export const IndiaMap = memo(function IndiaMap({
     const boundsById = new Map(regionPaths.map((p) => [p.id, p.bounds]));
 
     return { regionPaths, stateOutlinePaths, boundsById };
-  }, [bundle, isDistrictLevel]);
+  }, [bundle, isStateScoped]);
 
   // Attach d3-zoom behavior once SVG exists
   useEffect(() => {
@@ -129,7 +138,7 @@ export const IndiaMap = memo(function IndiaMap({
     };
   }, [projected]);
 
-  // Reset zoom cleanly when switching between Statele and district-level map
+  // Reset zoom cleanly when switching modes or target state scope
   useEffect(() => {
     const svgEl = svgRef.current;
     const behavior = zoomBehaviorRef.current;
@@ -138,7 +147,7 @@ export const IndiaMap = memo(function IndiaMap({
     }
     setHoveredId(null);
     setPulsingId(null);
-  }, [isDistrictLevel]);
+  }, [mode, scopeStateId]);
 
   // Smoothly pan/zoom from current viewport transform toward the requested region
   useEffect(() => {
@@ -220,9 +229,9 @@ export const IndiaMap = memo(function IndiaMap({
 
   const unguessedFill = theme === 'dark' ? UNGUESSED_COLOR.dark : UNGUESSED_COLOR.light;
   const strokeScale = 1 / Math.sqrt(Math.max(1, transform.k));
-  const subtleStrokeWidth = (isDistrictLevel ? 0.55 : 0.95) * strokeScale;
-  const stateOutlineWidth = 1.25 * strokeScale;
-  const activeStrokeWidth = 2.0 * strokeScale;
+  const subtleStrokeWidth = (isStateScoped ? 0.95 : 0.95) * strokeScale;
+  const stateOutlineWidth = 1.45 * strokeScale;
+  const activeStrokeWidth = 2.2 * strokeScale;
 
   // Strictly only show tooltip for regions the player has ALREADY guessed (or revealed on loss/give-up)
   const activeTooltip = hoveredId ? guessedRegionTooltips?.[hoveredId] : null;
@@ -239,7 +248,7 @@ export const IndiaMap = memo(function IndiaMap({
     >
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center text-xs font-medium text-[var(--text-secondary)]">
-          Loading India map…
+          Loading map…
         </div>
       )}
 
@@ -258,8 +267,8 @@ export const IndiaMap = memo(function IndiaMap({
           style={{ touchAction: 'none' }}
           role="img"
           aria-label={
-            isDistrictLevel
-              ? 'Interactive map of India with district and state boundaries'
+            isStateScoped
+              ? 'Interactive state district map'
               : 'Interactive map of India with state and union territory boundaries'
           }
           data-testid="india-map-svg"
@@ -327,8 +336,8 @@ export const IndiaMap = memo(function IndiaMap({
               })}
             </g>
 
-            {/* Stronger state/UT borders for geographical orientation in Districtle & Cityle */}
-            {isDistrictLevel && (
+            {/* Stronger outer state border for orientation */}
+            {isStateScoped && mode !== GAME_MODES.TAMILNADLE && (
               <g pointerEvents="none">
                 {projected.stateOutlinePaths.map((s) => (
                   <path

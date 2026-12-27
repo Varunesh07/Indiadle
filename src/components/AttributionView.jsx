@@ -27,7 +27,7 @@ export function AttributionView({ onBack }) {
         {[
           { label: 'Dataset version', value: DATA_META.datasetVersion },
           { label: 'States & UTs', value: `${DATA_META.counts.states} + ${DATA_META.counts.unionTerritories}` },
-          { label: 'Districts', value: DATA_META.counts.districts },
+          { label: 'National / TN districts', value: `${DATA_META.counts.districts} / ${DATA_META.counts.tamilNaduDistricts || 38}` },
           { label: 'Cities (targets)', value: `${DATA_META.counts.citiesGuessPool} (${DATA_META.counts.citiesTargetPool})` },
         ].map((item) => (
           <div
@@ -45,7 +45,7 @@ export function AttributionView({ onBack }) {
       {/* Sources */}
       <section className="mt-8 space-y-4">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-          Primary sources & licensing
+          Primary sources &amp; licensing
         </h2>
         {DATA_META.sources.map((src) => (
           <article
@@ -84,39 +84,44 @@ export function AttributionView({ onBack }) {
       {/* Methodology */}
       <section className="mt-8 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-xs leading-relaxed text-[var(--text-secondary)] sm:p-5">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-          Proximity & geometry notes
+          Proximity calibration &amp; geometry notes
         </h2>
         <p>
-          State and union territory boundaries are dissolved directly from the district TopoJSON
-          dataset using shared arcs, ensuring Statele, Districtle, and Cityle share identical
-          borders without slivers or version mismatches. Dadra &amp; Nagar Haveli and Daman &amp;
-          Diu are merged into a single union territory to reflect the post-January 2020
-          administrative structure.
+          <strong>Statele</strong> uses fixed nationwide Haversine thresholds.{' '}
+          <strong>Districtle</strong>, <strong>Cityle</strong>, and <strong>Tamilnadle</strong>{' '}
+          scale thresholds deterministically from each selected state’s geographic diameter (the
+          maximum pairwise Haversine distance across its eligible points): Very hot ≤ 12%, Hot ≤
+          26%, Warm ≤ 44%, Slightly warm ≤ 64%, Cold ≤ 82%, and Very cold above 82%. This ensures
+          consistent colour differentiation in both large and small states while keeping colours
+          strictly monotonic and independent of prior guesses.
         </p>
         <p>
-          Representative points for states and districts are computed offline using the pole of
-          inaccessibility (<code>polylabel</code>) on each region’s largest constituent polygon,
-          keeping coordinates inside irregular landmasses and islands. Cityle computes great-circle
-          Haversine distances directly between actual city coordinates from GeoNames.
+          State and union territory boundaries are dissolved directly from the national 2019
+          district TopoJSON dataset (734 districts) using shared arcs. Dadra &amp; Nagar Haveli and
+          Daman &amp; Diu are merged into the single post-January 2020 union territory. Tamilnadle
+          and Tamil Nadu state-specific views use the dedicated MIT-licensed 2022 38-district
+          boundary dataset including Mayiladuthurai.
         </p>
         <p>
-          City-to-district assignments are verified using point-in-polygon checks against full
-          pre-simplified district boundaries. Population figures are used strictly offline to
-          curate a balanced target pool and are never included in the runtime dataset or shown
-          during gameplay.
+          Representative points are computed offline using the pole of inaccessibility (
+          <code>polylabel</code>) on each region’s largest constituent polygon. City-to-district
+          assignments are verified using point-in-polygon checks, including remapping Tamil Nadu’s
+          cities across all 38 districts.
         </p>
         <p>
-          The dataset represents a documented 2019 administrative snapshot (734 districts).
-          Saitual (Mizoram) and districts created after 2019 are not reflected in this snapshot.
-          Boundary files are used strictly for geographical gameplay visualization and educational
-          purposes.
+          <strong>Small state &amp; UT coverage:</strong> Chandigarh and Lakshadweep contain 1
+          district in this dataset; several smaller states and union territories (including Andaman
+          &amp; Nicobar Islands, Arunachal Pradesh, Chandigarh, Dadra &amp; Nagar Haveli and Daman
+          &amp; Diu, Goa, Himachal Pradesh, Ladakh, Lakshadweep, Manipur, Meghalaya, Mizoram,
+          Nagaland, Sikkim, and Tripura) have 1 eligible target city. Those rounds remain playable
+          with a concise notice indicating limited eligible locations.
         </p>
       </section>
 
       {/* Fixed distance bands reference */}
       <section className="mt-8">
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-          Proximity threshold bands (reference)
+          Statele nationwide distance bands (reference)
         </h2>
         <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)]">
           <table className="w-full text-left text-xs">
@@ -131,7 +136,7 @@ export function AttributionView({ onBack }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]/60 tabular-nums text-[var(--text-primary)]">
-              {[GAME_MODES.STATELE, GAME_MODES.DISTRICTLE, GAME_MODES.CITYLE].map((m) => {
+              {[GAME_MODES.STATELE].map((m) => {
                 const t = DISTANCE_THRESHOLDS_KM[m];
                 return (
                   <tr key={m}>
