@@ -219,7 +219,7 @@ export function App() {
       ) : (
         <main className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col gap-3 px-3 py-3 sm:gap-3.5 sm:px-6 sm:py-4">
           <h1 className="sr-only">
-            Indiadle — {MODE_META[session.mode].label} Indian Geography Guessing Game
+            Indiadle — Daily Indian Geography Guessing Game ({MODE_META[session.mode].label})
           </h1>
 
           <ModeControls
