@@ -25,12 +25,43 @@ export function haversineDistanceKm(lat1, lon1, lat2, lon2) {
   return 2 * EARTH_RADIUS_KM * Math.atan2(Math.sqrt(clamped), Math.sqrt(1 - clamped));
 }
 
+// Normalized diameter fractions for state-specific Districtle, Cityle, and Tamilnadle
+export const STATE_RELATIVE_THRESHOLDS = {
+  very_hot: 0.12,
+  hot: 0.26,
+  warm: 0.44,
+  slightly_warm: 0.64,
+  cold: 0.82,
+};
+
+/**
+ * Compute fixed km thresholds for a given region diameter (km).
+ */
+export function getScaledThresholdsKm(regionExtentKm) {
+  const diameter = Math.max(20, regionExtentKm);
+  return {
+    very_hot: diameter * STATE_RELATIVE_THRESHOLDS.very_hot,
+    hot: diameter * STATE_RELATIVE_THRESHOLDS.hot,
+    warm: diameter * STATE_RELATIVE_THRESHOLDS.warm,
+    slightly_warm: diameter * STATE_RELATIVE_THRESHOLDS.slightly_warm,
+    cold: diameter * STATE_RELATIVE_THRESHOLDS.cold,
+  };
+}
+
 /**
  * Map a distance in km to a fixed warm/cold proximity level id for the given mode.
+ * When `regionExtentKm` is supplied (state-scoped Districtle, Cityle, or Tamilnadle),
+ * thresholds scale deterministically from that region's geographic diameter so small
+ * and large states both provide meaningful colour differentiation.
  * Exact matches are handled strictly by identifier equality, never distance === 0.
  */
-export function distanceToProximityId(distanceKm, mode) {
-  const t = DISTANCE_THRESHOLDS_KM[mode];
+export function distanceToProximityId(distanceKm, mode, regionExtentKm = null) {
+  let t;
+  if (Number.isFinite(regionExtentKm) && regionExtentKm > 0 && mode !== 'statele') {
+    t = getScaledThresholdsKm(regionExtentKm);
+  } else {
+    t = DISTANCE_THRESHOLDS_KM[mode];
+  }
   if (!t) {
     throw new Error(`Unknown game mode for proximity calculation: ${mode}`);
   }
@@ -46,7 +77,7 @@ export function distanceToProximityId(distanceKm, mode) {
  * Evaluate a guess against the hidden target.
  * Returns only the proximity category id (never exposing numeric distance to UI callers).
  */
-export function evaluateGuess(guessItem, targetItem, mode) {
+export function evaluateGuess(guessItem, targetItem, mode, regionExtentKm = null) {
   if (guessItem.id === targetItem.id) {
     return 'correct';
   }
@@ -56,7 +87,7 @@ export function evaluateGuess(guessItem, targetItem, mode) {
     targetItem.lat,
     targetItem.lon
   );
-  return distanceToProximityId(distKm, mode);
+  return distanceToProximityId(distKm, mode, regionExtentKm);
 }
 
 /**

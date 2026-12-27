@@ -20,6 +20,11 @@ const MODE_FOCUS_LIMITS = {
     minScale: 2.4,
     maxScale: 6.5,
   },
+  [GAME_MODES.TAMILNADLE]: {
+    fillFraction: 0.34,
+    minScale: 1.9,
+    maxScale: 5.5,
+  },
 };
 
 /**

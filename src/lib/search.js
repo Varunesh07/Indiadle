@@ -143,7 +143,7 @@ export function getDisambiguationSubtitle(item, mode) {
   if (mode === 'statele') {
     return item.type === 'ut' ? 'Union Territory' : 'State';
   }
-  if (mode === 'districtle') {
+  if (mode === 'districtle' || mode === 'tamilnadle') {
     return item.stateName || '';
   }
   if (mode === 'cityle') {
