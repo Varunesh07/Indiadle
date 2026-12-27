@@ -27,12 +27,12 @@ test.describe('Indiadle connected challenges & Tamilnadle', () => {
     await page.getByRole('tab', { name: 'Cityle' }).click();
     await expect(page.getByTestId('locked-challenge-card')).toBeVisible();
 
-    // Tamilnadle is independent and immediately playable with 38 districts and 0/5 limit
+    // Tamilnadle is independent and immediately playable with 38 districts and 0/7 limit
     await page.getByRole('tab', { name: 'Tamilnadle' }).click();
     const svg = page.getByTestId('india-map-svg');
     await expect(svg).toBeVisible();
     await expect(svg.locator('path[data-region-state]')).toHaveCount(38);
-    await expect(page.getByTestId('attempt-counter')).toHaveText('Guesses: 0/5');
+    await expect(page.getByTestId('attempt-counter')).toHaveText('Guesses: 0/7');
     await expect(page.getByTestId('gameplay-timer')).toHaveText('Time: 00:00');
     await page.getByRole('combobox').fill('Mayiladuthurai');
     await expect(page.getByRole('option', { name: /Mayiladuthurai/ })).toBeVisible();
@@ -51,7 +51,7 @@ test.describe('Indiadle connected challenges & Tamilnadle', () => {
     await expect(page.getByTestId('locked-challenge-card')).toHaveCount(0);
     await expect(page.getByTestId('mode-context-label')).toContainText('Districtle —');
     await expect(page.getByTestId('india-map-svg')).toBeVisible();
-    await expect(page.getByTestId('attempt-counter')).toHaveText('Guesses: 0');
+    await expect(page.getByTestId('attempt-counter')).toHaveText('Guesses: 0/7');
   });
 
   test('allows state-scoped Unlimited Practice for Districtle & Cityle without unlocking daily', async ({

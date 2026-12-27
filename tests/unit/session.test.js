@@ -118,34 +118,35 @@ describe('useGameSession Statele limit & stopwatch', () => {
     });
   });
 
-  it('keeps Districtle unlimited and maintains independent timers across modes', () => {
+  it('applies 7-guess limit to Districtle and maintains independent timers across modes', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-26T10:00:00Z'));
 
     const { result } = renderHook(() =>
       useGameSession(GAME_MODES.DISTRICTLE, PLAY_TYPES.PRACTICE, 'in-up')
     );
-    expect(result.current.maxGuesses).toBeNull();
+    expect(result.current.maxGuesses).toBe(7);
 
     const distPool = result.current.activeGuessPool;
     const distWrongs = distPool.filter((d) => d.id !== result.current.game.targetId);
 
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 4; i++) {
       act(() => {
         result.current.submitGuess(distWrongs[i]);
       });
     }
     expect(result.current.game.status).toBe('playing');
-    expect(result.current.game.guesses.length).toBe(9);
+    expect(result.current.game.guesses.length).toBe(4);
 
     act(() => {
       vi.advanceTimersByTime(10_000);
     });
 
-    // Switch to Cityle practice -> pauses Districtle at 10s, Cityle starts fresh at 0s
+    // Switch to Cityle practice -> pauses Districtle at 10s, Cityle starts fresh at 0s with 7-guess limit
     act(() => {
       result.current.switchSession(GAME_MODES.CITYLE, PLAY_TYPES.PRACTICE, 'in-up');
     });
+    expect(result.current.maxGuesses).toBe(7);
     expect(result.current.game.elapsedMs).toBe(0);
     expect(result.current.game.timerStarted).toBe(false);
 
@@ -159,6 +160,15 @@ describe('useGameSession Statele limit & stopwatch', () => {
     });
     expect(result.current.game.elapsedMs).toBe(10_000);
     expect(result.current.game.timerLastResumedAt).not.toBeNull();
+
+    // Exhausting remaining 3 wrong guesses (total 7) marks Districtle as lost
+    for (let i = 4; i < 7; i++) {
+      act(() => {
+        result.current.submitGuess(distWrongs[i]);
+      });
+    }
+    expect(result.current.game.status).toBe('lost');
+    expect(result.current.game.guesses.length).toBe(7);
   });
 
   it('loads legacy saved game without timer fields cleanly', () => {

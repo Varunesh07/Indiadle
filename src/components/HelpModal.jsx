@@ -20,19 +20,19 @@ export function HelpModal({ theme, onClose }) {
           <div>
             <span className="font-semibold text-[var(--text-primary)]">Districtle:</span>{' '}
             <span className="text-[var(--text-secondary)]">
-              Unlimited guesses within today’s Statele state (or any state in Unlimited mode).
+              Up to 7 guesses within today’s Statele state (or any state in Unlimited mode).
             </span>
           </div>
           <div>
             <span className="font-semibold text-[var(--text-primary)]">Cityle:</span>{' '}
             <span className="text-[var(--text-secondary)]">
-              Unlimited guesses within today’s Statele state on the district map. Each district keeps its warmest guessed city colour.
+              Up to 7 guesses within today’s Statele state on the district map. Each district keeps its warmest guessed city colour.
             </span>
           </div>
           <div>
             <span className="font-semibold text-[var(--text-primary)]">Tamilnadle:</span>{' '}
             <span className="text-[var(--text-secondary)]">
-              Independent daily challenge across all 38 districts of Tamil Nadu within 5 guesses.
+              Independent daily challenge across all 38 districts of Tamil Nadu within 7 guesses.
             </span>
           </div>
         </div>

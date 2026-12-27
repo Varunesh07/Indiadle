@@ -45,7 +45,7 @@ export const MODE_META = {
     shortLabel: 'District',
     pluralLabel: 'Tamil Nadu Districts',
     placeholder: 'Search a Tamil Nadu district…',
-    description: 'Identify the hidden district in Tamil Nadu within 5 guesses.',
+    description: 'Identify the hidden district in Tamil Nadu within 7 guesses.',
   },
 };
 
@@ -54,14 +54,15 @@ export const PLAY_TYPES = {
   PRACTICE: 'practice',
 };
 
-export const STATELE_MAX_GUESSES = 7;
-export const TAMILNADLE_MAX_GUESSES = 5;
+export const DEFAULT_MAX_GUESSES = 7;
+export const STATELE_MAX_GUESSES = DEFAULT_MAX_GUESSES;
+export const TAMILNADLE_MAX_GUESSES = DEFAULT_MAX_GUESSES;
 
 export const MAX_GUESSES_BY_MODE = {
-  [GAME_MODES.STATELE]: STATELE_MAX_GUESSES,
-  [GAME_MODES.DISTRICTLE]: null,
-  [GAME_MODES.CITYLE]: null,
-  [GAME_MODES.TAMILNADLE]: TAMILNADLE_MAX_GUESSES,
+  [GAME_MODES.STATELE]: DEFAULT_MAX_GUESSES,
+  [GAME_MODES.DISTRICTLE]: DEFAULT_MAX_GUESSES,
+  [GAME_MODES.CITYLE]: DEFAULT_MAX_GUESSES,
+  [GAME_MODES.TAMILNADLE]: DEFAULT_MAX_GUESSES,
 };
 
 // Versioned puzzle rule identifier — bump only when intentionally changing schedule rules

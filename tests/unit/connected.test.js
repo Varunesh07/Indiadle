@@ -92,7 +92,7 @@ describe('connected daily challenges & Tamilnadle', () => {
     expect(result.current.game.guesses.length).toBe(0);
   });
 
-  it('enforces all 38 Tamil Nadu districts and 5-guess limit in Tamilnadle', () => {
+  it('enforces all 38 Tamil Nadu districts and 7-guess limit in Tamilnadle', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-27T10:00:00Z'));
 
@@ -105,10 +105,11 @@ describe('connected daily challenges & Tamilnadle', () => {
 
     const { result } = renderHook(() => useGameSession(GAME_MODES.TAMILNADLE, PLAY_TYPES.DAILY));
     expect(result.current.maxGuesses).toBe(TAMILNADLE_MAX_GUESSES);
+    expect(result.current.maxGuesses).toBe(7);
     expect(result.current.isCurrentModeLocked).toBe(false);
 
-    // 4 wrong guesses + 1 duplicate -> still playing at 4/5
-    for (let i = 0; i < 4; i++) {
+    // 6 wrong guesses + 1 duplicate -> still playing at 6/7
+    for (let i = 0; i < 6; i++) {
       act(() => result.current.submitGuess(wrongs[i]));
       act(() => vi.advanceTimersByTime(3000));
     }
@@ -117,9 +118,9 @@ describe('connected daily challenges & Tamilnadle', () => {
       expect(dup.ok).toBe(false);
       expect(dup.reason).toBe('duplicate');
     });
-    expect(result.current.game.guesses.length).toBe(4);
+    expect(result.current.game.guesses.length).toBe(6);
 
-    // 5th attempt correct -> WIN
+    // 7th attempt correct -> WIN
     act(() => {
       const res = result.current.submitGuess(target);
       expect(res.solved).toBe(true);
@@ -127,16 +128,16 @@ describe('connected daily challenges & Tamilnadle', () => {
     });
     expect(result.current.game.status).toBe('solved');
     expect(result.current.stats.tamilnadle.daily.solved).toBe(1);
-    expect(result.current.game.elapsedMs).toBe(12_000);
+    expect(result.current.game.elapsedMs).toBe(18_000);
   });
 
-  it('marks Tamilnadle lost after 5 incorrect guesses and reveals target', () => {
+  it('marks Tamilnadle lost after 7 incorrect guesses and reveals target', () => {
     const dateKey = getISTDateKey();
     const { target } = selectDailyTarget(GAME_MODES.TAMILNADLE, dateKey, TN_DISTRICTS_META);
     const wrongs = TN_DISTRICTS_META.filter((d) => d.id !== target.id);
 
     const { result } = renderHook(() => useGameSession(GAME_MODES.TAMILNADLE, PLAY_TYPES.DAILY));
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 7; i++) {
       act(() => result.current.submitGuess(wrongs[i]));
     }
     expect(result.current.game.status).toBe('lost');
@@ -226,7 +227,7 @@ describe('connected daily challenges & Tamilnadle', () => {
       ],
     });
     expect(tnShare).toContain('Tamilnadle #025');
-    expect(tnShare).toContain('Solved in 3/5 guesses');
+    expect(tnShare).toContain('Solved in 3/7 guesses');
     expect(tnShare).toContain('Time: 01:32');
     expect(tnShare).not.toContain('Coimbatore');
 
@@ -234,14 +235,15 @@ describe('connected daily challenges & Tamilnadle', () => {
       puzzleNumber: 25,
       statuses: {
         statele: { status: 'solved', attempts: 4, elapsedMs: 42_000 },
-        districtle: { status: 'solved', attempts: 8, elapsedMs: 134_000 },
-        cityle: { status: 'lost', attempts: 11, elapsedMs: 201_000 },
+        districtle: { status: 'solved', attempts: 6, elapsedMs: 134_000 },
+        cityle: { status: 'lost', attempts: 7, elapsedMs: 201_000 },
         tamilnadle: { status: 'solved', attempts: 3, elapsedMs: 58_000 },
       },
     });
     expect(daySummary).toContain('Daily Challenge #025');
     expect(daySummary).toContain(`Statele: 4/${STATELE_MAX_GUESSES} — 00:42`);
-    expect(daySummary).toContain('Districtle: 8 guesses — 02:14');
+    expect(daySummary).toContain('Districtle: 6/7 — 02:14');
+    expect(daySummary).toContain('Cityle: X/7 — 03:21');
     expect(daySummary).toContain(`Tamilnadle: 3/${TAMILNADLE_MAX_GUESSES} — 00:58`);
     expect(daySummary).toContain('Challenges completed: 4/4');
     expect(daySummary).toContain('Total active time: 07:15');
