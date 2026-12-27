@@ -73,7 +73,6 @@ export function GuessInput({ mode, items, guessedIds, disabled, feedbackMessage,
     setSelectedItem(item);
     setQuery(item.name);
     setOpen(false);
-    commitGuess(item);
   };
 
   const handleFormSubmit = (e) => {
@@ -168,7 +167,7 @@ export function GuessInput({ mode, items, guessedIds, disabled, feedbackMessage,
           ref={listRef}
           id={listboxId}
           role="listbox"
-          className="subtle-scroll absolute right-0 left-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1 shadow-lg"
+          className="subtle-scroll absolute right-0 left-0 z-30 mt-1.5 max-h-64 overflow-y-auto overscroll-contain rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1 shadow-lg"
         >
           {suggestions.map((item, idx) => {
             const isDuplicate = guessedIds.has(item.id);
@@ -181,14 +180,14 @@ export function GuessInput({ mode, items, guessedIds, disabled, feedbackMessage,
                 id={`${listboxId}-opt-${idx}`}
                 role="option"
                 aria-selected={isActive}
-                onPointerDown={(e) => {
-                  // Use pointerdown so selection fires cleanly before blur on mobile/desktop
-                  e.preventDefault();
+                onClick={() => {
                   if (!isDuplicate) {
                     handleSelectSuggestion(item);
                   }
                 }}
-                onPointerEnter={() => setActiveIndex(idx)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse') setActiveIndex(idx);
+                }}
                 className={`flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-sm transition-colors ${
                   isDuplicate
                     ? 'cursor-not-allowed opacity-50'

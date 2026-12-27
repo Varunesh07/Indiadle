@@ -70,7 +70,7 @@ export function PracticeStateSelector({ selectedStateId, onSelectState }) {
           </div>
           <ul
             role="listbox"
-            className="subtle-scroll max-h-60 overflow-y-auto py-1"
+            className="subtle-scroll max-h-60 overflow-y-auto overscroll-contain py-1"
             aria-label="States and union territories"
           >
             {filtered.map((s) => {
@@ -80,8 +80,7 @@ export function PracticeStateSelector({ selectedStateId, onSelectState }) {
                   key={s.id}
                   role="option"
                   aria-selected={active}
-                  onPointerDown={(e) => {
-                    e.preventDefault();
+                  onClick={() => {
                     onSelectState(s.id);
                     setOpen(false);
                   }}

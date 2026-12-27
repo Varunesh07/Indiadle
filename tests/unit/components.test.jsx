@@ -59,6 +59,35 @@ describe('GuessInput & GuessHistory components', () => {
     expect(screen.getByRole('option', { name: /Bilaspur.*Himachal Pradesh/ })).toBeInTheDocument();
   });
 
+  it('fills input when clicking a suggestion without submitting until Guess is clicked', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(() => ({ ok: true }));
+    render(
+      <GuessInput
+        mode="statele"
+        items={STATES_META}
+        guessedIds={new Set()}
+        disabled={false}
+        feedbackMessage={null}
+        onSubmitGuess={onSubmit}
+      />
+    );
+
+    const input = screen.getByRole('combobox');
+    await user.type(input, 'M');
+    const option = screen.getByRole('option', { name: /Maharashtra/ });
+    await user.click(option);
+
+    // Must NOT submit automatically on option tap/click
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(input).toHaveValue('Maharashtra');
+
+    // Only submits when user clicks Guess
+    await user.click(screen.getByRole('button', { name: 'Guess' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0].name).toBe('Maharashtra');
+  });
+
   it('renders chronological history with textual proximity labels and no distances', () => {
     const onInspect = vi.fn();
     render(
