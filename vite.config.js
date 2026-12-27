@@ -22,7 +22,8 @@ function seoEnvironmentPlugin() {
       if (!isPreview) return;
       const robotsPath = path.resolve(import.meta.dirname, 'dist', 'robots.txt');
       if (fs.existsSync(path.dirname(robotsPath))) {
-        fs.writeFileSync(robotsPath, 'User-agent: *\nDisallow: /\n');
+        // Keep preview pages crawlable so bots can read the noindex, nofollow meta tag
+        fs.writeFileSync(robotsPath, 'User-agent: *\nAllow: /\n');
       }
     },
   };
