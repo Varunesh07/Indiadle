@@ -199,6 +199,32 @@ function main() {
     }
   }
 
+  // 5. Validate Tamil Nadu 38-district dataset and city remapping
+  const tnDistricts = readJson('tamilnadu-districts.json');
+  const tnTopo = readJson('tamilnadu-districts.topo.json');
+  const tnCityMap = readJson('tn-city-district-map.json');
+  assert(tnDistricts.length === 38, `Expected 38 TN districts, got ${tnDistricts.length}`, errors);
+  assert(
+    tnDistricts.some((d) => d.id === 'in-tn-mayiladuthurai'),
+    'Missing Mayiladuthurai in Tamil Nadu 38-district dataset',
+    errors
+  );
+  const tnFC = feature(tnTopo, tnTopo.objects.districts);
+  assert(tnFC.features.length === 38, `Expected 38 TN TopoJSON features, got ${tnFC.features.length}`, errors);
+  for (const f of tnFC.features) {
+    const a = geoArea(f);
+    assert(a > 0 && a < 0.05, `Invalid TN polygon spherical area for ${f.id}: ${a}`, errors);
+  }
+  const tnIds = new Set(tnDistricts.map((d) => d.id));
+  const tnCities = cities.filter((c) => c.stateId === 'in-tn');
+  for (const c of tnCities) {
+    assert(
+      tnIds.has(tnCityMap[c.id]),
+      `TN city ${c.name} (${c.id}) missing valid 38-district mapping`,
+      errors
+    );
+  }
+
   const multiCityDistricts = Array.from(cityByDist.values()).filter((v) => v > 1).length;
   const dupDistNames = Array.from(sharedDistrictNames.values()).filter((arr) => arr.length > 1);
   if (dupDistNames.length > 0) {
@@ -211,8 +237,8 @@ function main() {
 
   console.log('=== Indiadle Dataset Validation ===');
   console.log(`States/UTs: ${states.length} (${sCount} states, ${utCount} UTs)`);
-  console.log(`Districts: ${districts.length}`);
-  console.log(`Cities: ${cities.length} (${targetCities} eligible targets)`);
+  console.log(`Districts: ${districts.length} (Tamil Nadu 38-district bundle: ${tnDistricts.length})`);
+  console.log(`Cities: ${cities.length} (${targetCities} eligible targets, ${tnCities.length} TN mapped)`);
   console.log(`Districts with multiple cities: ${multiCityDistricts}`);
   for (const w of warnings) console.log(`NOTE: ${w}`);
   if (errors.length > 0) {

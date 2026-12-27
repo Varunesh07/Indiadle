@@ -1,0 +1,395 @@
+[
+  {
+    "id": "in-tn-ariyalur",
+    "name": "Ariyalur",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 11.2052,
+    "lon": 79.2857
+  },
+  {
+    "id": "in-tn-chengalpattu",
+    "name": "Chengalpattu",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 12.4426,
+    "lon": 79.931
+  },
+  {
+    "id": "in-tn-chennai",
+    "name": "Chennai",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 13.0957,
+    "lon": 80.2277
+  },
+  {
+    "id": "in-tn-coimbatore",
+    "name": "Coimbatore",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Kovai"
+    ],
+    "lat": 11.1121,
+    "lon": 76.9799
+  },
+  {
+    "id": "in-tn-cuddalore",
+    "name": "Cuddalore",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Guddalore"
+    ],
+    "lat": 11.5055,
+    "lon": 79.5673
+  },
+  {
+    "id": "in-tn-dharmapuri",
+    "name": "Dharmapuri",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 12.1592,
+    "lon": 78.0573
+  },
+  {
+    "id": "in-tn-dindigul",
+    "name": "Dindigul",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 10.3851,
+    "lon": 77.8826
+  },
+  {
+    "id": "in-tn-erode",
+    "name": "Erode",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 11.558,
+    "lon": 77.2415
+  },
+  {
+    "id": "in-tn-kallakurichi",
+    "name": "Kallakurichi",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 11.8311,
+    "lon": 79.0254
+  },
+  {
+    "id": "in-tn-kanchipuram",
+    "name": "Kanchipuram",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Kancheepuram"
+    ],
+    "lat": 12.8534,
+    "lon": 79.7918
+  },
+  {
+    "id": "in-tn-kanyakumari",
+    "name": "Kanyakumari",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Kanniyakumari",
+      "Cape Comorin",
+      "Nagercoil"
+    ],
+    "lat": 8.3105,
+    "lon": 77.3404
+  },
+  {
+    "id": "in-tn-karur",
+    "name": "Karur",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 10.9292,
+    "lon": 78.0124
+  },
+  {
+    "id": "in-tn-krishnagiri",
+    "name": "Krishnagiri",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 12.6531,
+    "lon": 78.0496
+  },
+  {
+    "id": "in-tn-madurai",
+    "name": "Madurai",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 9.855,
+    "lon": 77.8728
+  },
+  {
+    "id": "in-tn-mayiladuthurai",
+    "name": "Mayiladuthurai",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Mayavaram",
+      "Mayuram",
+      "Mailaduthurai"
+    ],
+    "lat": 11.1427,
+    "lon": 79.7245
+  },
+  {
+    "id": "in-tn-nagapattinam",
+    "name": "Nagapattinam",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Nagapatnam",
+      "Negapatam"
+    ],
+    "lat": 10.4088,
+    "lon": 79.7724
+  },
+  {
+    "id": "in-tn-namakkal",
+    "name": "Namakkal",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 11.3077,
+    "lon": 78.1518
+  },
+  {
+    "id": "in-tn-nilgiris",
+    "name": "Nilgiris",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "The Nilgiris",
+      "Ooty",
+      "Udagamandalam",
+      "Ootacamund"
+    ],
+    "lat": 11.4443,
+    "lon": 76.6957
+  },
+  {
+    "id": "in-tn-perambalur",
+    "name": "Perambalur",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 11.2585,
+    "lon": 78.9066
+  },
+  {
+    "id": "in-tn-pudukkottai",
+    "name": "Pudukkottai",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Pudukottai"
+    ],
+    "lat": 10.4324,
+    "lon": 78.8879
+  },
+  {
+    "id": "in-tn-ramanathapuram",
+    "name": "Ramanathapuram",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Ramnad"
+    ],
+    "lat": 9.3535,
+    "lon": 78.5534
+  },
+  {
+    "id": "in-tn-ranipet",
+    "name": "Ranipet",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 12.949,
+    "lon": 79.3849
+  },
+  {
+    "id": "in-tn-salem",
+    "name": "Salem",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 11.7484,
+    "lon": 78.1235
+  },
+  {
+    "id": "in-tn-sivaganga",
+    "name": "Sivaganga",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Sivagangai"
+    ],
+    "lat": 9.9545,
+    "lon": 78.655
+  },
+  {
+    "id": "in-tn-tenkasi",
+    "name": "Tenkasi",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 9.1144,
+    "lon": 77.4691
+  },
+  {
+    "id": "in-tn-thanjavur",
+    "name": "Thanjavur",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Tanjore"
+    ],
+    "lat": 10.7896,
+    "lon": 79.1556
+  },
+  {
+    "id": "in-tn-theni",
+    "name": "Theni",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 9.876,
+    "lon": 77.4345
+  },
+  {
+    "id": "in-tn-thiruvallur",
+    "name": "Thiruvallur",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Tiruvallur"
+    ],
+    "lat": 13.325,
+    "lon": 80.119
+  },
+  {
+    "id": "in-tn-thiruvarur",
+    "name": "Thiruvarur",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Tiruvarur"
+    ],
+    "lat": 10.7013,
+    "lon": 79.5024
+  },
+  {
+    "id": "in-tn-thoothukudi",
+    "name": "Thoothukudi",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Tuticorin",
+      "Thoothukkudi"
+    ],
+    "lat": 8.9967,
+    "lon": 77.9873
+  },
+  {
+    "id": "in-tn-tiruchirappalli",
+    "name": "Tiruchirappalli",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Trichy",
+      "Trichinopoly",
+      "Tiruchi"
+    ],
+    "lat": 11.0738,
+    "lon": 78.5243
+  },
+  {
+    "id": "in-tn-tirunelveli",
+    "name": "Tirunelveli",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Nellai"
+    ],
+    "lat": 8.6037,
+    "lon": 77.5999
+  },
+  {
+    "id": "in-tn-tirupathur",
+    "name": "Tirupathur",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Tirupattur"
+    ],
+    "lat": 12.544,
+    "lon": 78.6204
+  },
+  {
+    "id": "in-tn-tiruppur",
+    "name": "Tiruppur",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Tirupur"
+    ],
+    "lat": 10.8853,
+    "lon": 77.504
+  },
+  {
+    "id": "in-tn-tiruvannamalai",
+    "name": "Tiruvannamalai",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 12.3006,
+    "lon": 78.9676
+  },
+  {
+    "id": "in-tn-vellore",
+    "name": "Vellore",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Vellur"
+    ],
+    "lat": 12.8913,
+    "lon": 79.0511
+  },
+  {
+    "id": "in-tn-villupuram",
+    "name": "Villupuram",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [
+      "Viluppuram"
+    ],
+    "lat": 12.1527,
+    "lon": 79.4706
+  },
+  {
+    "id": "in-tn-virudhunagar",
+    "name": "Virudhunagar",
+    "stateId": "in-tn",
+    "stateName": "Tamil Nadu",
+    "aliases": [],
+    "lat": 9.4406,
+    "lon": 77.8777
+  }
+]
